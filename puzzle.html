@@ -20,7 +20,7 @@ button:focus-visible,.file:focus-within{outline:3px solid #fff;outline-offset:2p
 #home{max-width:1080px;margin:auto;padding:28px 16px 48px;display:grid;gap:28px}
 #counts{display:flex;flex-wrap:wrap;gap:10px}#counts button{flex:1 1 90px}
 #lvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}#lvs button{text-align:left;line-height:1.2;padding:12px 18px}#lvs small{display:block;font-size:15px;font-weight:400;margin-top:3px}
-#tiers{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}#tiers button{flex:1 1 130px}
+#tiers,#kinds{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}#tiers button,#kinds button{flex:1 1 130px}#tiers{padding-bottom:4px}
 .th{display:block;width:100%;aspect-ratio:4/3;border-radius:12px;background-size:600% 400%;background-color:#1d1024}
 #pics small,.note{font-size:15px;color:var(--soft);font-weight:400}#pics small{display:block}
 #peek{position:absolute;inset:0;margin:auto;z-index:2050;border-radius:6px;cursor:pointer}
@@ -58,10 +58,10 @@ button:focus-visible,.file:focus-within{outline:3px solid #fff;outline-offset:2p
 <button class="main" id="resume" hidden>Reprendre le puzzle en cours</button>
 <section><h2>Niveau</h2><div id="lvs"></div></section>
 <section><h2>Nombre de pièces</h2><div id="counts"></div></section>
-<section><h2>Image</h2><div id="tiers"></div><div id="pics"></div></section>
+<section><h2>Image</h2><div id="kinds"></div><div id="tiers"></div><div id="pics"></div></section>
 <label class="file" for="photo"><span>Utiliser une de mes photos<br><small>La photo reste sur cet appareil, elle n'est envoyée nulle part.</small></span><input type="file" id="photo" accept="image/*"></label>
 <p id="err" role="alert"></p>
-<p class="note">Tableaux : The Metropolitan Museum of Art, New York, images du domaine public (CC0).</p>
+<p class="note">Tableaux : The Metropolitan Museum of Art, New York, images du domaine public (CC0). Photos d’animaux : iNaturalist, licence CC0. Paysages et monuments : photographes nommés sous chaque image, licence libre d’utilisation d’Unsplash.</p>
 </main>
 <main id="play" hidden>
 <div id="bar"><button id="exit">Images</button><button id="model" aria-pressed="true">Modèle</button><button id="edges" aria-pressed="false">Bords</button><button id="tidy">Ranger</button><button id="help">Aide</button><span id="left" role="status"></span></div>
@@ -69,7 +69,7 @@ button:focus-visible,.file:focus-within{outline:3px solid #fff;outline-offset:2p
 <div id="tray" aria-label="Pièces à placer"></div>
 </main>
 <div id="win" hidden role="dialog" aria-label="Puzzle terminé"><div><h2 style="font-size:34px;margin:0">Bravo, puzzle terminé !</h2><img id="wimg" alt="Image du puzzle terminé"><div class="row"><button class="main" id="again">Autre puzzle</button><button id="redo">Refaire celui-ci</button></div></div></div>
-<script src="oeuvres.js"></script><script src="commun.js"></script>
+<script src="oeuvres.js"></script><script src="photos.js"></script><script src="commun.js"></script>
 <script>
 {
 /* ---------- jeu ---------- */
@@ -78,19 +78,23 @@ const $=i=>document.getElementById(i),NB=[12,24,48,80,108,150,204];
 const LV=[['Facile',"L'image apparaît en fond"],['Moyen',"Sans fond, l'image reste consultable"],['Difficile','Ni fond ni image'],['Expert','Ni fond ni image, et des pièces à tourner']];
 const TIER=['Simples','Détaillées','Très détaillées'];
 // Galerie : PZ (oeuvres.js) donne les identifiants par complexité, ART le titre et l'auteur ; images/<identifiant>.jpg. d0 à d5 : dessins de commun.js, gardés pour les parties en cours
-const PIX=PZ.flatMap((l,t)=>l.map(i=>[i,t,...ART[i]]));
+// PHOTOS (photos.js) : { pay, ani, mon } -> [[titre, auteur]…], 12 par complexité ; images/<genre>-<n>.jpg, vignettes images/g-<genre>.jpg (6 x 6)
+const KIND=[['tab','Tableaux'],['pay','Paysages'],['ani','Animaux'],['mon','Monuments']];
+const PIX=PZ.flatMap((l,t)=>l.map((i,k)=>[i,t,...ART[i],'tab',k])).concat(Object.entries(PHOTOS).flatMap(([g,l])=>l.map((p,k)=>[g+'-'+(k+1),k/12|0,p[0],p[1],g,k])));
 const src=id=>/^d\d$/.test(id)?url(+id[1]):`images/${id}.jpg`;
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 // S : partie en cours. pieces[i] = 0 dans le bac, ou [x,y] sur la table (centre, en fraction du cadre). g[i] : ensemble auquel la pièce est attachée.
 // Les pièces s'attachent entre elles, jamais au cadre ; un ensemble se déplace d'un bloc.
-let S=null,img=null,want=load('puzzle-nb',24),level=load('puzzle-niveau',1),tier=load('puzzle-images',1),bin=new Map,W=0,H=0,sel=null,drag=null,tipT=0,onlyEdges=false;
+let S=null,img=null,want=load('puzzle-nb',24),level=load('puzzle-niveau',1),tier=load('puzzle-images',1),kind=load('puzzle-genre','tab'),bin=new Map,W=0,H=0,sel=null,drag=null,tipT=0,onlyEdges=false;
 const keep=()=>save('puzzle-partie',S&&{...S,src:undefined});
 $('counts').innerHTML=NB.map(n=>`<button data-n="${n}">${n}</button>`).join('');
 $('lvs').innerHTML=LV.map((l,i)=>`<button data-n="${i}">${l[0]}<small>${l[1]}</small></button>`).join('');
 $('tiers').innerHTML=TIER.map((t,i)=>`<button data-n="${i}">${t}</button>`).join('');
-const counts=()=>[['counts',want],['lvs',level],['tiers',tier]].forEach(([k,v])=>[...$(k).children].forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===v)));
-const gallery=()=>$('pics').innerHTML=PIX.filter(p=>p[1]===tier).map((p,k)=>`<button data-i="${p[0]}">${artThumb('p'+tier,k)}<span>${p[2]}<small>${p[3]}</small></span></button>`).join('');
+const counts=()=>[['counts',want],['lvs',level],['tiers',tier],['kinds',kind]].forEach(([k,v])=>[...$(k).children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.n===String(v))));
+const gallery=()=>$('pics').innerHTML=PIX.filter(p=>p[1]===tier&&p[4]===kind).map(p=>`<button data-i="${p[0]}">${kind==='tab'?artThumb('p'+tier,p[5]):`<i class="th" style="background-image:url(images/g-${kind}.jpg);background-size:600% 600%;background-position:${p[5]%6*20}% ${(p[5]/6|0)*20}%"></i>`}<span>${p[2]}<small>${p[3]}</small></span></button>`).join('');
 $('lvs').onclick=e=>{const b=e.target.closest('button');if(b){level=+b.dataset.n;save('puzzle-niveau',level);counts()}};
+$('kinds').innerHTML=KIND.map(([k,t])=>`<button data-n="${k}">${t}</button>`).join('');if(!KIND.some(k=>k[0]===kind))kind='tab';
+$('kinds').onclick=e=>{const b=e.target.closest('button');if(b){kind=b.dataset.n;save('puzzle-genre',kind);counts();gallery()}};
 $('tiers').onclick=e=>{const b=e.target.closest('button');if(b){tier=+b.dataset.n;save('puzzle-images',tier);counts();gallery()}};
 gallery();
 $('counts').onclick=e=>{const b=e.target.closest('button');if(b){want=+b.dataset.n;save('puzzle-nb',want);counts()}};

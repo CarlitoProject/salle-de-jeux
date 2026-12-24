@@ -15,6 +15,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #pics img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block}
 .th{display:block;aspect-ratio:4/3;border-radius:12px;background-size:600% 400%;background-color:#1d1024}
 #pics small{display:block;font-size:15px;color:var(--soft);font-weight:400}#pics button{align-content:start;position:relative}#pics .done::after{content:'✓ Fait';position:absolute;top:14px;right:14px;background:var(--pink);color:var(--dark);border-radius:10px;padding:2px 10px;font-weight:600;font-size:16px}
+#pics .cours::after{content:'En cours';position:absolute;top:14px;right:14px;background:#ffd23f;color:var(--dark);border-radius:10px;padding:2px 10px;font-weight:600;font-size:16px}#resume{font-size:22px;min-height:64px;font-weight:600}
 #err{color:#ffd23f;font-weight:500}#err:empty{display:none}.note{color:var(--soft);font-size:15px}
 #levels small{display:block;font-size:15px;font-weight:400}
 #play{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;padding:10px}

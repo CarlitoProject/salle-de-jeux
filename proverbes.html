@@ -14,7 +14,8 @@
 <script src="proverbes.js"></script>
 <script>
 {
-const go=()=>serie(tirer('maman-proverbes',PROVERBES.length,10).map(i=>{const[a,b,c,d,im,sens]=PROVERBES[i];return{q:a+' …',fin:`${a} ${b}.`,img:im&&`images/objets/${im}.jpg`,choix:[[`… ${b}`,1],[`… ${c}`],[`… ${d}`]],note:sens}}),{encore:go});
+const CLE='maman-proverbes-partie',go=()=>serie(tirer('maman-proverbes',PROVERBES.length,10).map(i=>{const[a,b,c,d,im,sens]=PROVERBES[i];return{q:a+' …',fin:`${a} ${b}.`,img:im&&`images/objets/${im}.jpg`,choix:[[`… ${b}`,1],[`… ${c}`],[`… ${d}`]],note:sens}}),{encore:go,cle:CLE});
+reprise({cle:CLE,texte:question,go:p=>serie(p.qs,{...p,encore:go,cle:CLE})});
 $('go').onclick=go;$('exit').onclick=()=>montre('home');
 }
 </script>

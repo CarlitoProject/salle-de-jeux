@@ -66,4 +66,7 @@ function viewer(box,ratio,tap){const v=document.createElement('div');v.className
 const loadArt=src=>new Promise((ok,no)=>{const m=new Image;m.onload=()=>ok(m);m.onerror=no;m.src=src});
 // vignettes : planche images/g-<nom>.jpg, 6 colonnes et 4 lignes, dans l'ordre de la liste
 const artThumb=(sheet,k)=>`<i class="th" style="background-image:url(images/g-${sheet}.jpg);background-position:${k%6*20}% ${Math.floor(k/6)*100/3}%"></i>`;
-const artButtons=(ids,done,sheet)=>ids.map((i,k)=>`<button data-i="${i}"${done.includes(i)?' class="done"':''}>${artThumb(sheet,k)}<span>${ART[i][0]}<small>${ART[i][1]}</small></span></button>`).join('');
+// parties en cours, une par tableau : P.g[id] = données, P.last = la dernière jouée, P.on = elle était à l'écran quand on a quitté
+const parties=key=>{let P;try{P=JSON.parse(localStorage.getItem(key))}catch{}if(!P?.g)P={g:{},last:null,on:false};const w=()=>{try{localStorage.setItem(key,JSON.stringify(P))}catch{}};
+  return{get:i=>P.g[i],put(i,d){P.g[i]=d;P.last=i;P.on=true;w()},del(i){delete P.g[i];if(P.last===i){P.last=null;P.on=false}w()},leave(){P.on=false;w()},get last(){return P.g[P.last]?P.last:null},get on(){return P.on&&!!P.g[P.last]}}};
+const artButtons=(ids,done,sheet,part)=>ids.map((i,k)=>`<button data-i="${i}"${part?.get(i)?' class="cours"':done.includes(i)?' class="done"':''}>${artThumb(sheet,k)}<span>${ART[i][0]}<small>${ART[i][1]}</small></span></button>`).join('');

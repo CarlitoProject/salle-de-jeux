@@ -15,6 +15,7 @@ L'icône se modifie dans `icones/icone.svg`, puis `node outils/icones.cjs`.
 ## Origine des images et de la police
 
 - Tableaux et photos d’objets : collection en accès libre (CC0) du Metropolitan Museum of Art. Le nom de chaque fichier est le numéro de l'œuvre dans la collection.
+- Photos du puzzle : animaux d'iNaturalist (CC0) ; paysages et monuments d'Unsplash, sous [licence Unsplash](https://unsplash.com/license), qui n'est pas du domaine public. Les auteurs sont nommés dans `photos.js` et sous chaque image.
 - Figures du solitaire : paquet `@letele/playing-cards`, licence CC0.
 - Autres dessins : créés pour ces jeux.
 - Police Fredoka : licence SIL Open Font, dans `polices/OFL.txt`.

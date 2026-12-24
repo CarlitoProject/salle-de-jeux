@@ -34,3 +34,6 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 #after{min-height:132px;display:grid;gap:14px;justify-items:center;align-content:start;max-width:760px;font-size:23px}
 #after button{min-width:220px;font-size:25px;font-weight:600}
 @media(max-width:600px){body{font-size:19px}#bar button{min-height:48px;font-size:18px;padding:4px 13px}#play{padding:8px}#after{font-size:20px}#info{font-size:19px}#ans.four img{width:min(100%,17vh)}#ans.four button{padding:6px;font-size:21px}#q{font-size:25px}#quiz{gap:12px}#after{min-height:120px;gap:10px}}
+
+#suite{display:block;width:100%;max-width:640px;margin:0 0 22px;padding:16px 24px;font-size:28px}#suite[hidden]{display:none}#suite small{display:block;font-size:19px;font-weight:400}
+#levels #suite{margin:0;max-width:none}

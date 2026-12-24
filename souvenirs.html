@@ -15,8 +15,9 @@
 <script>
 {
 const TH={'':'Un peu de tout',C:'Chansons',F:'Films',V:'La vie d’autrefois',T:'Radio et télévision',E:'Grands événements'};
-const go=t=>{const L=SOUVENIRS.filter(s=>!t||s[0]===t);
-  serie(tirer('maman-souvenirs'+t,L.length,t?8:10).map(i=>{const[c,q,a,b,d,n]=L[i];return{q:q.replace(/ ([?!»])/g,'\u00a0$1').replace(/« /g,'«\u00a0'),choix:[[a,1],[b],[d]],note:n}}),{encore:()=>go(t)})};
+const CLE='maman-souvenirs-partie',go=t=>{const L=SOUVENIRS.filter(s=>!t||s[0]===t);
+  serie(tirer('maman-souvenirs'+t,L.length,t?8:10).map(i=>{const[c,q,a,b,d,n]=L[i];return{q:q.replace(/ ([?!»])/g,'\u00a0$1').replace(/« /g,'«\u00a0'),choix:[[a,1],[b],[d]],note:n}}),{encore:()=>go(t),cle:CLE,arg:t})};
+reprise({cle:CLE,texte:p=>TH[p.arg]+', '+question(p).toLowerCase(),go:p=>serie(p.qs,{...p,encore:()=>go(p.arg),cle:CLE})});
 $('levels').innerHTML=Object.entries(TH).map(([k,n])=>`<button data-t="${k}">${n}</button>`).join('');
 $('levels').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};$('exit').onclick=()=>montre('home');
 }

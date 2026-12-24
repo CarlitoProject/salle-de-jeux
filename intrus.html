@@ -15,8 +15,9 @@
 <script>
 {
 const un=a=>a[Math.floor(Math.random()*a.length)];
-const go=n=>{const N=[N1,N2,N3][n-1];
-  serie(tirer('maman-intrus-n'+n,N.length,10).map(i=>N[i]).map(([note,bons,mauvais])=>({q:'Quelle image ne va pas avec les autres ?'.replace(' ?','\u00a0?'),quatre:1,choix:[...melange(F(bons)).slice(0,3).map(i=>[i]),[un(F(mauvais)),1]].map(([i,ok])=>[`<img alt="${n===3?'':NOMS[i]}" src="images/objets/${i}.jpg"><span${n===3?' class="nom"':''}>${NOMS[i]}</span>`,ok]),note})),{encore:()=>go(n)})};
+const CLE='maman-intrus-partie',go=n=>{const N=[N1,N2,N3][n-1];
+  serie(tirer('maman-intrus-n'+n,N.length,10).map(i=>N[i]).map(([note,bons,mauvais])=>({q:'Quelle image ne va pas avec les autres ?'.replace(' ?','\u00a0?'),quatre:1,choix:[...melange(F(bons)).slice(0,3).map(i=>[i]),[un(F(mauvais)),1]].map(([i,ok])=>[`<img alt="${n===3?'':NOMS[i]}" src="images/objets/${i}.jpg"><span${n===3?' class="nom"':''}>${NOMS[i]}</span>`,ok]),note})),{encore:()=>go(n),cle:CLE,arg:n})};
+reprise({cle:CLE,texte:p=>['Facile','Moyen','Malin'][p.arg-1]+', '+question(p).toLowerCase(),go:p=>serie(p.qs,{...p,encore:()=>go(p.arg),cle:CLE})});
 $('levels').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.n)};$('exit').onclick=()=>montre('home');
 }
 </script>

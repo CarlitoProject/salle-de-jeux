@@ -15,6 +15,7 @@
 @media(max-width:560px){#who.many span{display:none}#who.many div{justify-content:center}#who.many img{height:60px;width:48px}#who canvas{width:56px;height:56px}#who div{flex-direction:column;padding:6px 4px;gap:2px;font-size:16px}#who img{height:70px}}
 </style></head><body>
 <main id="home"><header><h1>Où est Rosalie ?</h1><p>Retrouve Rosalie, la dame en rose, son chat Biscuit et sa cage à oiseaux, cachés dans le tableau. Ils changent de place à chaque partie.</p></header>
+<button class="main" id="resume" hidden>Reprendre la partie en cours</button>
 <section><h2>Niveau</h2><div id="levels"></div></section>
 <section><h2>Tableau</h2><p id="err" role="alert"></p><div id="pics"></div></section><p class="note">Œuvres : The Metropolitan Museum of Art, New York, images du domaine public (CC0), modifiées pour le jeu. Rosalie vient d'un tableau de Manet, le chat et la cage d'un tableau de Goya.</p></main>
 <main id="play" hidden><div id="bar"><button id="exit">Tableaux</button><button id="minus" aria-label="Dézoomer">−</button><button id="plus" aria-label="Zoomer">+</button><button id="help">Aide</button></div>
@@ -31,32 +32,36 @@ const TG=[['Rosalie','rosalie'],['Biscuit, son chat','chat'],['Sa cage à oiseau
 const HT=[.16,.125,.095],CAM=[[.04,.12],[.1,.22],[.1,.28]],ND=[0,1,2];
 const figs=TG.map(t=>loadArt(`images/${t[1]}.png`));figs.forEach(f=>f.catch(()=>{}));
 LV.push(['Facile','Trois choses à trouver'],['Moyen','Plus petites, et un détail du tableau'],['Difficile','Bien cachées, et deux détails du tableau']);
-let nb=load('cherche-nb',110),D=null,fait=load('cherche-faits',[]);const lvl=()=>Math.max(0,NL.indexOf(nb));
+const PC=parties('cherche-parties');let nb=load('cherche-nb',110),D=null,fait=load('cherche-faits',[]);const lvl=()=>Math.max(0,NL.indexOf(nb));
 $('levels').innerHTML=LV.map(([t,s],i)=>`<button data-n="${NL[i]}">${t}<small>${s}</small></button>`).join('');
-const lv=()=>{[...$('levels').children].forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===nb));$('pics').innerHTML=artButtons(RL[lvl()],fait,'r'+lvl())};lv();
+const lv=()=>{[...$('levels').children].forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===nb));$('pics').innerHTML=artButtons(RL[lvl()],fait,'r'+lvl(),PC);$('resume').hidden=!PC.last};lv();
 $('levels').onclick=e=>{const b=e.target.closest('button');if(b){nb=+b.dataset.n;save('cherche-nb',nb);lv()}};
 const V=viewer($('crowd'),4/3,tap),zooms=[1,1.6,2.5,3.6];let z=0;
 const setZ=n=>{z=Math.max(0,Math.min(zooms.length-1,n));V.zoom=zooms[z];$('minus').disabled=!z;$('plus').disabled=z===zooms.length-1};
 const who=()=>{$('who').className=D.goals.length>3?'many':'';$('who').innerHTML=D.goals.map(g=>`<div class="${g.ok?'ok':''}">${g.k<3?`<img alt="" src="images/${TG[g.k][1]}.png">`:'<canvas width="180" height="180"></canvas>'}<span>${g.k<3?TG[g.k][0]:'Ce détail'}${g.ok?'<br>Trouvé !':''}</span></div>`).join('');
   $('who').querySelectorAll('canvas').forEach((c,j)=>{const g=D.goals.filter(g=>g.k>2)[j],r=g.r*D.w;c.getContext('2d').drawImage(D.base,g.x*D.w-r,g.y*D.h-r,2*r,2*r,0,0,180,180)})};
 function open(){V.clear();V.ratio=D.w/D.h;$('home').hidden=true;$('win').hidden=true;$('play').hidden=false;who();V.fit();setZ(0);const f=$('crowd').clientWidth;setZ(f<600?1:0);V.show(.5,.5)}
-async function art(id){const l=lvl();$('err').textContent="Chargement de l'image…";let base,sp;try{base=await loadArt(`images/${id}.jpg`);sp=await Promise.all(figs)}catch{$('err').textContent="L'image n'a pas pu être chargée. Vérifie la connexion, puis réessaie.";scrollTo(0,0);return}$('err').textContent='';
+async function art(id,neuf){const l=lvl();$('err').textContent="Chargement de l'image…";let base,sp;try{base=await loadArt(`images/${id}.jpg`);sp=await Promise.all(figs)}catch{$('err').textContent="L'image n'a pas pu être chargée. Vérifie la connexion, puis réessaie.";scrollTo(0,0);return}$('err').textContent='';
   const w=base.naturalWidth,h=base.naturalHeight,G=Math.sqrt(w*h),[,,spots,det]=RO[id],mix=a=>a.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]),far=(a,b,d)=>Math.hypot((a[0]-b[0])*w,(a[1]-b[1])*h)>d*G;
-  const dt=mix(det).slice(0,ND[l]),S=[];for(const gap of[.3,.2,.12])for(const s of mix(spots))if(S.length<3&&!S.includes(s)&&S.every(t=>far(s,t,gap))&&dt.every(t=>far(s,t,.05*1.42+HT[l]*.6)))S.push(s);
+  // partie gardée : l = niveau, S = cachettes, dt = détails, ok = trouvés
+  const g0=!neuf&&PC.get(id),old=g0?.l===l&&g0,dt=old?old.dt:mix(det).slice(0,ND[l]),S=old?old.S:[];if(!old)for(const gap of[.3,.2,.12])for(const s of mix(spots))if(S.length<3&&!S.includes(s)&&S.every(t=>far(s,t,gap))&&dt.every(t=>far(s,t,.05*1.42+HT[l]*.6)))S.push(s);
   const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(base,0,0);const goals=[];
   S.forEach(([sx,sy,lum],k)=>{const v=sp[k],hh=HT[l]*G*[1.15,.55,.72][k],ww=hh*v.naturalWidth/v.naturalHeight,X=Math.round(sx*w-ww/2),Y=Math.round(sy*h-hh/2),t=document.createElement('canvas');t.width=Math.ceil(ww);t.height=Math.ceil(hh);const g=t.getContext('2d');
     // le personnage prend un peu de la lumière et de la matière du tableau, sans perdre ses couleurs
     g.drawImage(sp[k],0,0,ww,hh);g.globalCompositeOperation='source-atop';g.fillStyle=`rgba(20,10,20,${(1-lum/255)*CAM[l][1]})`;g.fillRect(0,0,ww+1,hh+1);g.globalAlpha=CAM[l][0];g.drawImage(base,X,Y,ww,hh,0,0,ww,hh);x.drawImage(t,X,Y);goals.push({k,x:(X+ww/2)/w,y:(Y+hh/2)/h,r:Math.max(ww,hh)*.6/w})});
   dt.forEach(([a,b])=>goals.push({k:3,x:a,y:b,r:.05*G/w}));
-  D={art:id,base:c,w,h,goals};V.im=c;open()}
+  if(old)goals.forEach((g,k)=>g.ok=!!old.ok[k]);D={art:id,base:c,w,h,goals,l,S,dt};keep();V.im=c;open();goals.forEach(g=>g.ok&&V.ring(g.x,g.y,g.r))}
+const keep=()=>PC.put(D.art,{l:D.l,S:D.S,dt:D.dt,ok:D.goals.map(g=>g.ok?1:0)});
 function tap(x,y,px){if(!D)return;V.v.querySelectorAll('.hint').forEach(e=>e.remove());const dist=g=>Math.hypot(g.x-x,(g.y-y)*D.h/D.w)/Math.max(g.r*1.1,24*px),g=D.goals.filter(g=>dist(g)<1).sort((a,b)=>!!a.ok-!!b.ok||dist(a)-dist(b))[0];
-  if(g){if(g.ok)return;g.ok=true;V.ring(g.x,g.y,g.r);who();if(D.goals.every(g=>g.ok)){if(!fait.includes(D.art)){fait.push(D.art);save('cherche-faits',fait)}setTimeout(()=>{$('win').hidden=false;$('next').focus()},900)}}
+  if(g){if(g.ok)return;g.ok=true;V.ring(g.x,g.y,g.r);who();if(!D.goals.every(g=>g.ok))keep();else{PC.del(D.art);if(!fait.includes(D.art)){fait.push(D.art);save('cherche-faits',fait)}setTimeout(()=>{$('win').hidden=false;$('next').focus()},900)}}
   else{const e=V.ring(x,y,11*px,'miss');setTimeout(()=>e.remove(),700)}}
 $('pics').onclick=e=>{const b=e.target.closest('button');if(b)art(b.dataset.i)};
 $('plus').onclick=()=>setZ(z+1);$('minus').onclick=()=>setZ(z-1);
 $('help').onclick=()=>{const g=D.goals.find(g=>!g.ok);if(!g)return;V.v.querySelectorAll('.hint').forEach(e=>e.remove());const x=g.x+rr(-.05,.05),y=g.y+rr(-.05,.05);V.ring(x,y,.13,'hint');V.show(x,y)};
-$('exit').onclick=$('again').onclick=()=>{$('play').hidden=true;$('win').hidden=true;$('home').hidden=false;lv()};$('redo').onclick=()=>art(D.art);
+$('exit').onclick=$('again').onclick=()=>{PC.leave();$('play').hidden=true;$('win').hidden=true;$('home').hidden=false;lv()};$('redo').onclick=()=>art(D.art,true);
 $('next').onclick=()=>{const l=RL[lvl()],p=l.indexOf(D.art),r=[...l.slice(p+1),...l.slice(0,p)];art(r.find(i=>!fait.includes(i))||r[0])};
+// reprise : avec le bouton, ou tout de suite si la partie était à l'écran
+$('resume').onclick=()=>{const i=PC.last,l=RL.findIndex(l=>l.includes(i));if(l<0){PC.del(i);lv();return}nb=NL[l];save('cherche-nb',nb);lv();art(i)};if(PC.on)$('resume').onclick();
 window.goals=()=>D.goals;
 }
 </script></body></html>

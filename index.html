@@ -24,6 +24,8 @@ h1{font-size:clamp(38px,7vw,52px);line-height:1.05;margin:0 0 22px;font-weight:6
 #cards a{background:#fbf4e6;display:grid;color:var(--dark);text-decoration:none;border-radius:24px;overflow:hidden;box-shadow:0 6px 0 #1d102499}
 #cards a:active{transform:translateY(3px)}#cards img{display:block;width:100%;height:auto;aspect-ratio:2/1;object-fit:cover}
 #cards b{font-size:27px;font-weight:600;line-height:1.15;padding:14px 20px 0}#cards span{padding:2px 20px 18px;font-size:18px}
+#suite{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 20px;width:100%;margin:0 0 24px;padding:12px;border-radius:24px;text-align:left;background:var(--pink);box-shadow:0 6px 0 #1d102499}#suite[hidden]{display:none}#suite:active{transform:translateY(3px)}
+#suite img{width:clamp(110px,24vw,190px);aspect-ratio:2/1;object-fit:cover;border-radius:14px;grid-row:1/3}#suite b{font-size:clamp(24px,4vw,30px);font-weight:600;line-height:1.1;align-self:end}#suite span{font-size:20px;font-weight:400;align-self:start}
 a:focus-visible,button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 #game{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
 #game div{background:var(--dark);padding:6px 10px}
@@ -31,12 +33,12 @@ button{font:600 18px Fredoka,"Trebuchet MS",sans-serif;min-height:46px;border:0;
 @media(max-width:600px),(max-height:500px){#game div{padding:4px 12px}#game button{min-height:40px;font-size:16px}}
 iframe{border:0;width:100%;height:100%;display:block}
 </style></head><body>
-<main id="home"><h1>À quoi on joue ?</h1><nav id="cards"></nav></main>
+<main id="home"><h1>À quoi on joue ?</h1><button id="suite" hidden></button><nav id="cards"></nav></main>
 <main id="game" hidden><div><button id="back">Accueil</button></div></main>
 <script>
 {
 const G=[
-{id:'puzzle',t:'Puzzle',d:'72 tableaux, ou tes photos'},
+{id:'puzzle',t:'Puzzle',d:'Tableaux, paysages, animaux, monuments'},
 {id:'etoiles',t:'Jeu des étoiles',d:'Un casse-tête de logique'},
 {id:'differences',t:'Les différences',d:'Deux tableaux, 5 à 9 détails à trouver'},
 {id:'cherche',t:'Où est Rosalie ?',d:'Un personnage caché dans un tableau'},
@@ -49,12 +51,18 @@ const G=[
 {id:'souvenirs',t:'Quiz souvenirs',d:'Chansons, films et vie d’autrefois'}];
 const $=i=>document.getElementById(i);
 $('cards').innerHTML=G.map(g=>`<a href="#${g.id}"><img alt="" width="800" height="400" src="images/accueil/${g.id}.jpg"><b>${g.t}</b><span>${g.d}</span></a>`).join('');
+// Dernier jeu ouvert, gardé sur l'appareil : le bouton « Continuer » le rouvre et reprend la partie en cours.
+const DER='accueil-dernier',der=()=>{try{return G.find(g=>g.id===localStorage.getItem(DER))}catch{}};
+const maj=()=>{const g=der(),b=$('suite');b.hidden=!g;if(g)b.innerHTML=`<img alt="" src="images/accueil/${g.id}.jpg"><b>Continuer</b><span>${g.t}</span>`};
+// Chaque jeu montre un bouton (suite, resume ou cont) quand une partie est en cours ; on l'actionne à sa place.
+const reprend=f=>{try{const b=['suite','resume','cont'].map(i=>f.contentDocument.getElementById(i)).find(b=>b&&!b.hidden);if(b)b.click()}catch{}};
 let cur='';
-const open=id=>{const g=G.find(g=>g.id===id);if(cur===(g?.id||''))return;cur=g?.id||'';document.querySelector('iframe')?.remove();$('home').hidden=!!g;$('game').hidden=!g;
-  if(g){const f=document.createElement('iframe');f.src=g.id+'.html';f.title=g.t;$('game').append(f)}scrollTo(0,0)};
-const route=()=>open(location.hash.slice(1));
+const open=(id,rep)=>{const g=G.find(g=>g.id===id);if(cur===(g?.id||''))return;cur=g?.id||'';document.querySelector('iframe')?.remove();$('home').hidden=!!g;$('game').hidden=!g;
+  if(g){const f=document.createElement('iframe');f.src=g.id+'.html';f.title=g.t;if(rep)f.onload=()=>reprend(f);$('game').append(f);try{localStorage.setItem(DER,g.id)}catch{}}else maj();scrollTo(0,0)};
+const route=rep=>open(location.hash.slice(1),rep===true);
+$('suite').onclick=()=>{const g=der();if(g){open(g.id,true);location.hash=g.id}};
 $('cards').onclick=e=>{const a=e.target.closest('a');if(a){e.preventDefault();location.hash=a.hash;open(a.hash.slice(1))}};
 $('back').onclick=()=>{location.hash='accueil';open('')};
-addEventListener('hashchange',route);route();
+addEventListener('hashchange',()=>route());maj();route(true);
 }
 </script></body></html>

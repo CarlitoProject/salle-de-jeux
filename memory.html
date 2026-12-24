@@ -23,18 +23,20 @@ const N=[[6,'Très facile'],[8,'Facile'],[12,'Moyen'],[16,'Difficile'],[20,'Trè
 let jeu=[],vues=[],n=6,montrees=0,tm=0;const g=$('grid');
 const taille=()=>{const W=g.clientWidth,H=g.clientHeight,e=innerWidth<=600?8:12;let b=[0];for(let c=2;c<=7;c++){const l=Math.ceil(n/c),s=Math.min((W-e*(c-1))/c,(H-e*(l-1)-6)/l,260);if(s>b[0]+(n%c?12:0))b=[s,c]}g.style.setProperty('--c',Math.floor(b[0])+'px');g.style.gridTemplateColumns=`repeat(${b[1]},var(--c))`};
 const etat=()=>{const f=jeu.filter(c=>c.ok).length/2;$('info').textContent=`${f} sur ${n/2}`;g.querySelectorAll('button').forEach((b,i)=>{const c=jeu[i],on=c.ok||montrees||vues.includes(i);b.className=(on?'on ':'')+(c.ok?'ok':'');b.setAttribute('aria-label',on?T[c.t][1]:`Carte ${i+1}, cachée`)})};
-const go=k=>{n=k;vues=[];montrees=0;clearTimeout(tm);jeu=melange(melange([...T.keys()]).slice(0,n/2).flatMap(t=>[{t},{t}]));montre('play');
+const CLE='maman-memory-partie',go=k=>pose(melange(melange([...T.keys()]).slice(0,k/2).flatMap(t=>[{t},{t}])));
+const pose=j=>{jeu=j;n=j.length;vues=[];montrees=0;clearTimeout(tm);garder(CLE,jeu);montre('play');
   g.innerHTML=jeu.map((c,i)=>`<button data-i="${i}"><img alt="" src="images/memory/${T[c.t][0]}.jpg"></button>`).join('');$('say').textContent='Touche une carte.';taille();etat()};
 g.onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;if(montrees){montrees=0;clearTimeout(tm)}
   if(vues.length===2)vues=[];if(jeu[i].ok||vues.includes(i)){etat();return}
   vues.push(i);const[a,z]=vues;
   if(z===undefined)$('say').textContent='Touche une deuxième carte.';
-  else if(jeu[a].t===jeu[z].t){jeu[a].ok=jeu[z].ok=1;vues=[];$('say').textContent='Bravo ! '+T[jeu[a].t][1]+'.';if(jeu.every(c=>c.ok))setTimeout(()=>{if(jeu.every(c=>c.ok)&&!$('play').hidden)gagne('Bravo, toutes les paires !',[['Rejouer',()=>go(n)],['Arrêter',()=>montre('home')]])},1500)}
+  else if(jeu[a].t===jeu[z].t){jeu[a].ok=jeu[z].ok=1;vues=[];garder(CLE,jeu.every(c=>c.ok)?null:jeu);$('say').textContent='Bravo ! '+T[jeu[a].t][1]+'.';if(jeu.every(c=>c.ok))setTimeout(()=>{if(jeu.every(c=>c.ok)&&!$('play').hidden)gagne('Bravo, toutes les paires !',[['Rejouer',()=>go(n)],['Arrêter',()=>montre('home')]])},1500)}
   else $('say').textContent='Ce ne sont pas les mêmes. Retiens-les bien, puis continue.';
   etat()};
 $('aide').onclick=()=>{vues=[];montrees=1;etat();$('say').textContent='Regarde bien…';clearTimeout(tm);tm=setTimeout(()=>{montrees=0;etat();$('say').textContent='À toi. Touche une carte.'},4000)};
 $('levels').innerHTML=N.map(([k,t])=>`<button data-n="${k}">${k} cartes<small>${t}</small></button>`).join('');
 $('levels').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.n)};$('exit').onclick=()=>montre('home');
+reprise({cle:CLE,texte:p=>{const f=p.filter(c=>c.ok).length/2;return `${f} paire${f>1?'s trouvées':' trouvée'} sur ${p.length/2}`},go:pose});
 const ro=new ResizeObserver(()=>jeu.length&&taille());ro.observe(g);
 }
 </script>
