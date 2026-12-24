@@ -33,14 +33,15 @@ button:focus-visible,.file:focus-within{outline:3px solid #fff;outline-offset:2p
 #play{height:100%;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);gap:10px;padding:10px}
 #bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#bar button{min-height:48px;padding:4px 14px;font-size:17px}
 #left{margin-left:auto;font-weight:600;font-size:20px;white-space:nowrap}
-#zone{position:relative;touch-action:none;display:grid;place-items:center;overflow:hidden;background:#24102966;border-radius:14px;cursor:grab}
-#board{position:relative;background:#1d102466;border-radius:6px;outline:3px solid #1d1024cc}
+#zone{position:relative;touch-action:none;overflow:hidden;background:#24102966;border-radius:14px;cursor:grab}
+#board{position:absolute;transform-origin:0 0;background:#1d102466;border-radius:6px;outline:3px solid #1d1024cc}
 #ghost{position:absolute;inset:0;width:100%;height:100%;opacity:.28;pointer-events:none;border-radius:4px}
 #board canvas,#fly{position:absolute;pointer-events:none}
 #board .pick{filter:drop-shadow(0 0 5px #ff8fb8) drop-shadow(0 0 2px #fff)}
 #board .ok{filter:brightness(1.35)}
 #fly{position:fixed;z-index:9;filter:drop-shadow(0 8px 6px #0009)}
 #spot{position:absolute;border:4px dashed #fff;border-radius:10px;z-index:2000;pointer-events:none}
+#zoom{position:absolute;top:8px;right:8px;z-index:2060;display:flex;gap:8px}#zoom button{min-width:58px;min-height:50px;padding:4px 14px;font-weight:600;border:2px solid #1d1024}#zoom .g{font-size:26px;line-height:1}
 #tray{display:flex;gap:6px;overflow:auto hidden;background:var(--deep);border-radius:16px;padding:8px;height:128px;align-items:center;touch-action:pan-x;overscroll-behavior:contain}
 #tray canvas{flex:none;border-radius:12px;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #tray .sel{background:#ff8fb866;outline:3px solid var(--pink);outline-offset:-3px}
@@ -65,7 +66,7 @@ button:focus-visible,.file:focus-within{outline:3px solid #fff;outline-offset:2p
 </main>
 <main id="play" hidden>
 <div id="bar"><button id="exit">Images</button><button id="model" aria-pressed="true">Modèle</button><button id="edges" aria-pressed="false">Bords</button><button id="tidy">Ranger</button><button id="help">Aide</button><span id="left" role="status"></span></div>
-<div id="zone"><div id="board"></div><img id="peek" alt="Image à reconstituer" hidden><p id="tip"></p></div>
+<div id="zone"><div id="board"></div><img id="peek" alt="Image à reconstituer" hidden><div id="zoom"><button id="zall" hidden>Tout voir</button><button id="zout" class="g" aria-label="Réduire" hidden>−</button><button id="zin">+ Agrandir</button></div><p id="tip"></p></div>
 <div id="tray" aria-label="Pièces à placer"></div>
 </main>
 <div id="win" hidden role="dialog" aria-label="Puzzle terminé"><div><h2 style="font-size:34px;margin:0">Bravo, puzzle terminé !</h2><img id="wimg" alt="Image du puzzle terminé"><div class="row"><button class="main" id="again">Autre puzzle</button><button id="redo">Refaire celui-ci</button></div></div></div>
@@ -85,7 +86,7 @@ const src=id=>/^d\d$/.test(id)?url(+id[1]):`images/${id}.jpg`;
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 // S : partie en cours. pieces[i] = 0 dans le bac, ou [x,y] sur la table (centre, en fraction du cadre). g[i] : ensemble auquel la pièce est attachée.
 // Les pièces s'attachent entre elles, jamais au cadre ; un ensemble se déplace d'un bloc.
-let S=null,img=null,want=load('puzzle-nb',24),level=load('puzzle-niveau',1),tier=load('puzzle-images',1),kind=load('puzzle-genre','tab'),bin=new Map,W=0,H=0,sel=null,drag=null,tipT=0,onlyEdges=false;
+let S=null,img=null,want=load('puzzle-nb',24),level=load('puzzle-niveau',1),tier=load('puzzle-images',1),kind=load('puzzle-genre','tab'),bin=new Map,W=0,H=0,sel=null,drag=null,tipT=0,onlyEdges=false,Z=1,px=0,py=0;
 const keep=()=>save('puzzle-partie',S&&{...S,src:undefined});
 $('counts').innerHTML=NB.map(n=>`<button data-n="${n}">${n}</button>`).join('');
 $('lvs').innerHTML=LV.map((l,i)=>`<button data-n="${i}">${l[0]}<small>${l[1]}</small></button>`).join('');
@@ -104,7 +105,7 @@ async function begin(id,src){$('err').textContent='Chargement de l\'image…';tr
   const order=[...Array(c*r).keys()];for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
   const rnd=n=>Array.from({length:n},()=>[Math.random()<.5?1:-1,.42+Math.random()*.16]);
   S={id,src,level,rot:Array(c*r).fill(0).map(()=>level===3?Math.floor(Math.random()*4):0),c,r,order,v:rnd(r*(c-1)),h:rnd((r-1)*c),pieces:Array(c*r).fill(0),g:[...Array(c*r).keys()],model:level===0};onlyEdges=false;show()}
-function show(){$('home').hidden=true;$('win').hidden=true;$('play').hidden=false;sel=null;$('peek').hidden=true;$('peek').src=img.src;$('model').hidden=S.level>1;$('model').textContent=S.level?"Voir l'image":'Fond';$('model').setAttribute('aria-pressed',S.level===0&&S.model);$('edges').setAttribute('aria-pressed',onlyEdges);layout();tip(S.level===3?'Touche une pièce pour la choisir, et encore une fois pour la tourner. Les pièces voisines s\'attachent entre elles.':'Glisse les pièces sur la table. Deux pièces voisines s\'attachent, et tu peux déplacer l\'ensemble.',7000);keep()}
+function show(){Z=1;px=py=0;$('home').hidden=true;$('win').hidden=true;$('play').hidden=false;sel=null;$('peek').hidden=true;$('peek').src=img.src;$('model').hidden=S.level>1;$('model').textContent=S.level?"Voir l'image":'Fond';$('model').setAttribute('aria-pressed',S.level===0&&S.model);$('edges').setAttribute('aria-pressed',onlyEdges);layout();tip(S.level===3?'Touche une pièce pour la choisir, et encore une fois pour la tourner. Les pièces voisines s\'attachent entre elles.':'Glisse les pièces sur la table. Deux pièces voisines s\'attachent, et tu peux déplacer l\'ensemble.',7000);keep()}
 const done=()=>S.pieces.every((p,i)=>p&&S.g[i]===S.g[0]);
 function tip(t,ms=3000){$('tip').textContent=t;$('tip').hidden=!t;clearTimeout(tipT);tipT=setTimeout(()=>$('tip').hidden=true,ms)}
 // contour d'une pièce ; w,h : taille de la case ; origine au coin de la case
@@ -114,7 +115,7 @@ function outline(i,w,h){const c=i%S.c,r=i/S.c|0,p=new Path2D,t=Math.min(w,h)*.23
   const V=x=>S.v[r*(S.c-1)+x],Z=y=>S.h[y*S.c+c],rev=k=>k&&[-k[0],1-k[1]];
   side(0,0,w,0,r?Z(r-1):0);side(w,0,w,h,c<S.c-1?V(c):0);side(w,h,0,h,r<S.r-1?rev(Z(r)):0);side(0,h,0,0,c?rev(V(c-1)):0);p.closePath();return p}
 // dessine la pièce i dans un canvas ; cw : largeur de case à l'écran
-function piece(i,cw){const ch=cw*(H/S.r)/(W/S.c),pad=Math.min(cw,ch)*.29,d=Math.min(2,devicePixelRatio||1),e=document.createElement('canvas'),x=e.getContext('2d');
+function piece(i,cw){const ch=cw*(H/S.r)/(W/S.c),pad=Math.min(cw,ch)*.29,d=Math.min(2,devicePixelRatio||1,Math.max(1/Z,1.3*img.naturalWidth/(cw*S.c),cw<90?2:0)),e=document.createElement('canvas'),x=e.getContext('2d');
   e.width=Math.ceil((cw+pad*2)*d);e.height=Math.ceil((ch+pad*2)*d);e.style.width=cw+pad*2+'px';e.style.height=ch+pad*2+'px';e.dataset.i=i;
   x.scale(d,d);x.translate(pad,pad);const p=outline(i,cw,ch);x.save();x.clip(p);const kx=img.naturalWidth/(cw*S.c),ky=img.naturalHeight/(ch*S.r),X0=Math.max(0,(i%S.c)*cw-pad),Y0=Math.max(0,(i/S.c|0)*ch-pad),X1=Math.min(cw*S.c,(i%S.c+1)*cw+pad),Y1=Math.min(ch*S.r,((i/S.c|0)+1)*ch+pad);
   x.drawImage(img,X0*kx,Y0*ky,(X1-X0)*kx,(Y1-Y0)*ky,X0-(i%S.c)*cw,Y0-(i/S.c|0)*ch,X1-X0,Y1-Y0);
@@ -123,10 +124,19 @@ function piece(i,cw){const ch=cw*(H/S.r)/(W/S.c),pad=Math.min(cw,ch)*.29,d=Math.
 const turn=(e,i)=>e.style.transform=S.rot[i]?`rotate(${S.rot[i]*90}deg)`:'';
 const put=(e,x,y)=>{e.style.left=x*W-e.cw/2-e.pad+'px';e.style.top=y*H-e.ch/2-e.pad+'px'};
 const goal=i=>[(i%S.c+.5)/S.c,((i/S.c|0)+.5)/S.r];
-function layout(){const z=$('zone').getBoundingClientRect(),a=img.naturalWidth/img.naturalHeight;W=Math.max(120,Math.min(z.width*.92,z.height*.92*a));H=W/a;
-  const b=$('board');bin.clear();const k=$('peek').style;k.width=W+'px';k.height=H+'px';b.style.width=W+'px';b.style.height=H+'px';b.innerHTML='';on.clear();
+// Z : agrandissement ; px,py : décalage de la vue. La table fait Z fois la zone visible
+const ZS=[1,1.6,2.4,3.4],view=()=>{const z=$('zone'),mx=z.clientWidth*(Z-1)/2,my=z.clientHeight*(Z-1)/2;px=Math.max(-mx,Math.min(mx,px));py=Math.max(-my,Math.min(my,py));$('board').style.left=(z.clientWidth-W)/2+px+'px';$('board').style.top=(z.clientHeight-H)/2+py+'px'};
+function layout(zoomed){const z=$('zone').getBoundingClientRect(),a=img.naturalWidth/img.naturalHeight,W0=Math.max(120,Math.min(z.width*.92,z.height*.92*a));W=W0*Z;H=W/a;
+  const b=$('board');if(!zoomed)bin.clear();const k=$('peek').style;k.width=W0+'px';k.height=W0/a+'px';b.style.width=W+'px';b.style.height=H+'px';b.style.transform='';b.innerHTML='';on.clear();view();
+  $('zall').hidden=$('zout').hidden=Z===1;$('zin').textContent=Z===1?'+ Agrandir':'+';$('zin').className=Z===1?'':'g';$('zin').setAttribute('aria-label','Agrandir');$('zin').disabled=Z>=ZS[3];
   const g=new Image;g.id='ghost';g.alt='';g.src=img.src;g.hidden=S.level>0||!S.model;b.append(g);
   S.pieces.forEach((p,i)=>{if(p)add(i)});new Set(S.g).forEach(clamp);depth();tray()}
+// agrandit en gardant sous les yeux le point x,y (depuis le centre de la zone)
+function zoomTo(n,x=0,y=0){if(!S||drag||pinch)return;n=Math.max(1,Math.min(ZS[3],n));if(n===Z)return;const spot=!!$('spot'),first=Z===1;px=x-(x-px)*n/Z;py=y-(y-py)*n/Z;Z=n;layout(true);if(sel!==null)choose(sel);if(spot&&sel!==null)mark(sel);if(first)tip("Fais glisser la table pour te déplacer. « Tout voir » montre à nouveau tout le puzzle.",5000)}
+$('zin').onclick=()=>{let x=0,y=0;if(sel!==null&&($('spot')||S.pieces[sel])){const p=$('spot')?aim:S.pieces[sel];x=(p[0]-.5)*W+px;y=(p[1]-.5)*H+py}const n=ZS.find(v=>v>Z+.05)||ZS[3];if(x||y){const o=Z;zoomTo(n,x,y);px-=x;py-=y;view()}else{zoomTo(n);
+  // jamais une table vide sous les yeux : va vers la pièce posée la plus proche
+  const z=$('zone'),l=S.pieces.filter(Boolean).map(p=>[(p[0]-.5)*W+px,(p[1]-.5)*H+py]);if(l.length&&!l.some(([x,y])=>Math.abs(x)<z.clientWidth*.42&&Math.abs(y)<z.clientHeight*.42)){const[x,y]=l.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b))[0];px-=x;py-=y;view()}}};
+$('zout').onclick=()=>zoomTo([...ZS].reverse().find(v=>v<Z-.05)||1);$('zall').onclick=()=>zoomTo(1);
 const on=new Map; // pièces sur la table : numéro -> canvas
 const team=g=>S.pieces.flatMap((p,i)=>p&&S.g[i]===g?[i]:[]);
 function add(i){const e=piece(i,W/S.c);on.set(i,e);put(e,...S.pieces[i]);$('board').append(e);return e}
@@ -134,7 +144,7 @@ function add(i){const e=piece(i,W/S.c);on.set(i,e);put(e,...S.pieces[i]);$('boar
 function depth(){const n={};S.pieces.forEach((p,i)=>{if(p)n[S.g[i]]=(n[S.g[i]]||0)+1});on.forEach((e,i)=>e.style.zIndex=1000-Math.min(900,n[S.g[i]]*2))}
 function shift(l,dx,dy){l.forEach(i=>{const p=S.pieces[i];p[0]+=dx/W;p[1]+=dy/H;put(on.get(i),...p)})}
 // garde au moins une pièce de l'ensemble bien visible
-function clamp(g,i){const l=team(g);if(!l.length)return;const z=$('zone'),mx=(z.clientWidth-W)/2-W/S.c*.3,my=(z.clientHeight-H)/2-H/S.r*.3;
+function clamp(g,i){const l=team(g);if(!l.length)return;const z=$('zone'),mx=(z.clientWidth*Z-W)/2-W/S.c*.3,my=(z.clientHeight*Z-H)/2-H/S.r*.3;
   const k=l.includes(i)?i:l.reduce((a,b)=>{const d=j=>Math.hypot(S.pieces[j][0]-.5,S.pieces[j][1]-.5);return d(b)<d(a)?b:a}),x=S.pieces[k][0]*W,y=S.pieces[k][1]*H;
   const X=Math.max(-mx,Math.min(W+mx,x)),Y=Math.max(-my,Math.min(H+my,y));if(X!==x||Y!==y)shift(l,X-x,Y-y)}
 // décalage à l'écran entre deux cases voisines, selon la rotation
@@ -164,32 +174,45 @@ function settle(i,tol){const g=S.g[i];
   if(done())win()}
 function back(i){on.get(i)?.remove();on.delete(i);S.pieces[i]=0}
 // pose la pièce i (et son ensemble) avec son centre en x,y (fraction du cadre)
-function drop(i,x,y,tol){const z=$('zone'),mx=(z.clientWidth/W-1)/2,my=(z.clientHeight/H-1)/2,out=x<-mx||y<-my||x>1+mx||y>1+my;choose(null);
+function drop(i,x,y,tol){const z=$('zone'),X=(z.clientWidth-W)/2+px+x*W,Y=(z.clientHeight-H)/2+py+y*H,out=X<0||Y<0||X>z.clientWidth||Y>z.clientHeight;choose(null);
   if(out&&(!S.pieces[i]||team(S.g[i]).length===1)){back(i);depth();tray();keep();return}
   if(!S.pieces[i]){S.pieces[i]=[x,y];add(i)}else shift(team(S.g[i]),(x-S.pieces[i][0])*W,(y-S.pieces[i][1])*H);
   settle(i,tol)}
 function spin(i){const p=S.pieces[i],l=p?team(S.g[i]):[i];l.forEach(k=>{S.rot[k]=(S.rot[k]+1)%4;if(p&&k!==i){const q=S.pieces[k],dx=(q[0]-p[0])*W,dy=(q[1]-p[1])*H;q[0]=p[0]-dy/W;q[1]=p[1]+dx/H}const e=p?on.get(k):bin.get(k);if(e){turn(e,k);if(p)put(e,...S.pieces[k])}});$('spot')?.remove();
   if(p){settle(i,.3);if(sel!==null)choose(i)}else keep()}
-function win(){tip('');choose(null);$('wimg').src=img.src;S.pieces.forEach((p,i)=>{S.rot[i]=0;S.pieces[i]=goal(i)});keep();setTimeout(()=>{if(S&&!$('play').hidden)layout()},350);setTimeout(()=>{$('win').hidden=false;$('again').focus()},1300)}
+function win(){tip('');choose(null);$('wimg').src=img.src;S.pieces.forEach((p,i)=>{S.rot[i]=0;S.pieces[i]=goal(i)});keep();setTimeout(()=>{if(S&&!$('play').hidden){Z=1;px=py=0;layout()}},350);setTimeout(()=>{$('win').hidden=false;$('again').focus()},1300)}
 const boardAt=(x,y)=>{const b=$('board').getBoundingClientRect();return[(x-b.left)/W,(y-b.top)/H]};
 // pièce de la table sous le doigt : la plus haute dont la case contient le point
 function under(x,y){let b=null,bz=-1;on.forEach((e,i)=>{const p=S.pieces[i],k=S.rot[i]%2,w=k?H/S.r/W:1/S.c,h=k?W/S.c/H:1/S.r;if(Math.abs(p[0]-x)<w*.55&&Math.abs(p[1]-y)<h*.55&&+e.style.zIndex>=bz){b=i;bz=+e.style.zIndex}});return b}
 $('tray').addEventListener('pointerdown',e=>{const t=e.target.closest('canvas[data-i]');if(!t||e.button||drag||!S)return;
-  drag={i:+t.dataset.i,el:t,x:e.clientX,y:e.clientY,id:e.pointerId,on:false,lift:e.pointerType==='touch'?W/S.c*.5+14:0}});
-$('zone').addEventListener('pointerdown',e=>{if(e.button||drag||!S||e.target.id==='peek')return;const[x,y]=boardAt(e.clientX,e.clientY),s=$('spot')?.getBoundingClientRect();
+  drag={i:+t.dataset.i,el:t,x:e.clientX,y:e.clientY,id:e.pointerId,on:false,lift:e.pointerType==='touch'?Math.min(110,W/S.c*.5+14):0}});
+// deux doigts : agrandir, réduire et déplacer la vue
+let pinch=null;const pts=new Map,two=()=>{const[a,b]=[...pts.values()],z=$('zone').getBoundingClientRect();return[Math.max(20,Math.hypot(a[0]-b[0],a[1]-b[1])),(a[0]+b[0])/2-z.left-z.width/2,(a[1]+b[1])/2-z.top-z.height/2]};
+const lift=e=>{pts.delete(e.pointerId);if(pinch&&pts.size<2){const{n,x,y}=pinch;pinch=null;const spot=!!$('spot');Z=n<1.08?1:n;px=x;py=y;layout(true);if(sel!==null)choose(sel);if(spot&&sel!==null)mark(sel)}};
+addEventListener('pointerup',lift);addEventListener('pointercancel',lift);
+addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);if(!pinch||pts.size!==2)return;const[d,x,y]=two(),n=Math.max(1,Math.min(ZS[3],Z*d/pinch.d)),k=n/Z,z=$('zone');let X=x-(pinch.mx-px)*k,Y=y-(pinch.my-py)*k;
+  const lx=z.clientWidth*(n-1)/2,ly=z.clientHeight*(n-1)/2;X=Math.max(-lx,Math.min(lx,X));Y=Math.max(-ly,Math.min(ly,Y));Object.assign(pinch,{n,x:X,y:Y});const b=$('board').style;b.transform=`scale(${k})`;b.left=(z.clientWidth-W*k)/2+X+'px';b.top=(z.clientHeight-H*k)/2+Y+'px'});
+$('zone').addEventListener('wheel',e=>{e.preventDefault();if(Math.abs(e.deltaY)<2||e.timeStamp-wheelT<90)return;wheelT=e.timeStamp;const z=$('zone').getBoundingClientRect(),n=Z*(e.deltaY<0?1.25:.8);zoomTo(n<1.08?1:n,e.clientX-z.left-z.width/2,e.clientY-z.top-z.height/2)},{passive:false});let wheelT=0;
+// un ensemble plus grand que la moitié de la vue : le doigt déplace la vue, pas l'ensemble
+const huge=l=>{if(Z===1||l.length<4)return false;const z=$('zone'),x=l.map(i=>S.pieces[i][0]*W),y=l.map(i=>S.pieces[i][1]*H);return Math.max(...x)-Math.min(...x)>z.clientWidth*.5||Math.max(...y)-Math.min(...y)>z.clientHeight*.5};
+$('zone').addEventListener('pointerdown',e=>{if(e.button||!S||e.target.id==='peek'||e.target.closest('#zoom'))return;
+  if(e.pointerType==='touch'){if(pts.size>1)return;if(!drag||drag.lift===0)pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2){if(drag){letGo(drag);drag=null;depth()}const[d,mx,my]=two();pinch={d,mx,my,n:Z,x:px,y:py};return}}
+  if(drag||pinch)return;const[x,y]=boardAt(e.clientX,e.clientY),s=$('spot')?.getBoundingClientRect();
   if(sel!==null&&s&&e.clientX>s.left&&e.clientX<s.right&&e.clientY>s.top&&e.clientY<s.bottom){const g=aim;return drop(sel,g[0],g[1],.45)}
-  const i=under(x,y);if(i===null){if(sel!==null)drop(sel,x,y,.5);return}
-  drag={i,team:team(S.g[i]),x:e.clientX,y:e.clientY,id:e.pointerId,on:false,lift:0}});
+  const i=under(x,y);if(i===null){drag={i,pan:[px,py],x:e.clientX,y:e.clientY,id:e.pointerId,on:false,lift:0};return}
+  const l=team(S.g[i]);drag={i,team:l,pan:huge(l)&&[px,py],x:e.clientX,y:e.clientY,id:e.pointerId,on:false,lift:0}});
 addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   if(!drag.on){const ax=Math.abs(dx),ay=Math.abs(dy);if(Math.hypot(ax,ay)<7)return;
     if(drag.lift&&(innerWidth<900?ax>ay:ay>ax)){drag=null;return} // le doigt fait défiler le bac
-    drag.on=true;$('tip').hidden=true;choose(null);
-    if(drag.team)drag.team.forEach(k=>on.get(k).style.zIndex=1500);
+    drag.on=true;$('tip').hidden=true;if(!drag.pan)choose(null);
+    if(drag.pan);else if(drag.team)drag.team.forEach(k=>on.get(k).style.zIndex=1500);
     else{drag.fly=piece(drag.i,W/S.c);drag.fly.id='fly';document.body.append(drag.fly);drag.el.style.opacity=0}}
-  if(drag.team)drag.team.forEach(k=>on.get(k).style.translate=`${dx}px ${dy}px`);
+  if(drag.pan){px=drag.pan[0]+dx;py=drag.pan[1]+dy;view()}
+  else if(drag.team)drag.team.forEach(k=>on.get(k).style.translate=`${dx}px ${dy}px`);
   else{const f=drag.fly;f.style.left=e.clientX-f.cw/2-f.pad+'px';f.style.top=e.clientY-drag.lift-f.ch/2-f.pad+'px'}});
 const letGo=d=>{d.fly?.remove();if(d.el)d.el.style.opacity='';d.team?.forEach(k=>on.get(k).style.translate='')};
 addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;letGo(d);
+  if(d.pan&&(d.on||d.i===null)){if(!d.on&&sel!==null)drop(sel,...boardAt(e.clientX,e.clientY),.5);return}
   if(d.on){if(d.team){const p=S.pieces[d.i];drop(d.i,p[0]+(e.clientX-d.x)/W,p[1]+(e.clientY-d.y)/H,.32)}else drop(d.i,...boardAt(e.clientX,e.clientY-d.lift),.32)}
   else if(S.level===3&&sel===d.i)spin(d.i);
   else if(sel===d.i)choose(null);
@@ -202,6 +225,7 @@ $('model').onclick=()=>{if(S.level){$('peek').hidden=!$('peek').hidden;$('model'
 $('edges').onclick=()=>{onlyEdges=!onlyEdges;$('edges').setAttribute('aria-pressed',onlyEdges);$('tray').scrollTo(0,0);tray()};
 $('tidy').onclick=()=>{choose(null);const l=[...on.keys()].filter(i=>team(S.g[i]).length===1);l.forEach(back);tray();keep();tip(l.length?'Les pièces seules sont revenues dans le bac.':'Aucune pièce seule sur la table.')};
 let aim=[0,0];
+const mark=i=>{$('spot')?.remove();const[x,y]=aim,s=document.createElement('div'),q=S.rot[i]%2,w=q?H/S.r:W/S.c,h=q?W/S.c:H/S.r;s.id='spot';s.style.cssText=`left:${x*W-w/2}px;top:${y*H-h/2}px;width:${w}px;height:${h}px`;$('board').append(s)};
 // Aide : montre où attacher la pièce choisie, ou une pièce qui a déjà une voisine sur la table
 $('help').onclick=()=>{const link=i=>{const g=S.pieces[i]?S.g[i]:-1,l=S.pieces[i]?team(g):[i];for(const k of l)for(const[j,dc,dr]of beside(k))if(S.pieces[j]&&S.g[j]!==g)return{i:k,j,dc,dr}};
   let k=sel===null?null:link(sel);
@@ -211,9 +235,10 @@ $('help').onclick=()=>{const link=i=>{const g=S.pieces[i]?S.g[i]:-1,l=S.pieces[i
   const i=k.i;if(k.j!==undefined)while(S.rot[i]!==S.rot[k.j]){const was=sel;sel=null;const n=on.size;spin(i);sel=was;if(done()||S.pieces[i]&&S.g[i]===S.g[k.j])return}
   choose(i);bin.get(i)?.scrollIntoView({block:'nearest',inline:'nearest'});let x,y;
   if(k.j===undefined)[x,y]=goal(i);
-  else{const z=$('zone'),mx=(z.clientWidth-W)/2-W/S.c*.5,my=(z.clientHeight-H)/2-H/S.r*.5,[ex,ey]=step(k.dc,k.dr,S.rot[i]),at=()=>[S.pieces[k.j][0]*W-ex,S.pieces[k.j][1]*H-ey];let[X,Y]=at();
+  else{const z=$('zone'),mx=(z.clientWidth*Z-W)/2-W/S.c*.5,my=(z.clientHeight*Z-H)/2-H/S.r*.5,[ex,ey]=step(k.dc,k.dr,S.rot[i]),at=()=>[S.pieces[k.j][0]*W-ex,S.pieces[k.j][1]*H-ey];let[X,Y]=at();
     const dx=Math.max(-mx,Math.min(W+mx,X))-X,dy=Math.max(-my,Math.min(H+my,Y))-Y;if(dx||dy){shift(team(S.g[k.j]),dx,dy);keep()}[X,Y]=at();x=X/W;y=Y/H} // la place doit être visible
-  aim=[x,y];const s=document.createElement('div'),q=S.rot[i]%2,w=q?H/S.r:W/S.c,h=q?W/S.c:H/S.r;s.id='spot';s.style.cssText=`left:${x*W-w/2}px;top:${y*H-h/2}px;width:${w}px;height:${h}px`;$('board').append(s);tip('La pièce choisie va dans le cadre blanc. Touche le cadre pour la poser.',5000)};
+  aim=[x,y];if(Z>1){const z=$('zone'),X=(x-.5)*W+px,Y=(y-.5)*H+py;if(Math.abs(X)>z.clientWidth/2-W/S.c*.6||Math.abs(Y)>z.clientHeight/2-H/S.r*.6){px-=X;py-=Y;view()}}
+  mark(i);tip('La pièce choisie va dans le cadre blanc. Touche le cadre pour la poser.',5000)};
 $('pics').onclick=e=>{const b=e.target.closest('button');if(b)begin(b.dataset.i,src(b.dataset.i))};
 $('photo').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('err').textContent='';const u=URL.createObjectURL(f);
   try{const m=await pic(u),k=Math.min(1,1400/Math.max(m.naturalWidth,m.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(m.naturalWidth*k);c.height=Math.round(m.naturalHeight*k);c.getContext('2d').drawImage(m,0,0,c.width,c.height);
