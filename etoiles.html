@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Jeu des étoiles</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="polices/fredoka.css">
+<link rel="stylesheet" href="app.css">
+<style>
+:root{color-scheme:dark;--bg:#35173f;--deep:#241029;--ink:#fff4fb;--soft:#dcbfe2;--pink:#ff8fb8;--dark:#1d1024}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Fredoka,"Trebuchet MS",sans-serif;overflow-x:clip}
+main{max-width:1080px;margin:auto;padding:20px 16px 40px;display:grid;gap:18px 40px}
+h1{font-size:clamp(32px,5vw,44px);line-height:1.05;margin:0 0 6px;font-weight:600}
+p{margin:0}.soft{color:var(--soft)}
+#frame{position:relative;width:min(100%,calc(100vh - 60px),620px);min-width:min(100%,320px);margin:auto;background:var(--deep);padding:clamp(6px,1.6vw,14px);border-radius:20px}
+#board{display:grid;aspect-ratio:1;touch-action:none;user-select:none;-webkit-user-select:none;border:3px solid var(--dark);border-radius:8px;overflow:hidden}
+#board button{all:unset;box-sizing:border-box;display:grid;place-items:center;cursor:pointer;position:relative;border:0 solid var(--dark);box-shadow:inset 0 0 0 .5px #1d102455}
+#board button:focus-visible{outline:3px solid var(--dark);outline-offset:-5px}
+#board svg{width:70%;height:70%;pointer-events:none}
+#board .x svg{width:32%;height:32%;opacity:.75}#board .auto svg{opacity:.35}
+#board .bad{background-image:repeating-linear-gradient(45deg,#1d102466 0 4px,transparent 4px 10px)}
+#board.hinting button:not(.zone):not(.goal){filter:brightness(.5)}
+#board .goal::after{content:"";position:absolute;inset:8%;border:3px dashed var(--dark);border-radius:8px}
+#wait{position:absolute;inset:0;display:grid;place-items:center;background:#241029e6;border-radius:20px;font-size:20px}
+[hidden]{display:none!important}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+#frame{box-shadow:0 14px 0 #1d102466,inset 0 2px 0 #ffffff26}
+#board button{background-image:linear-gradient(160deg,#ffffff4d,#ffffff00 45%,#1d10241f)}
+#side,#how{background:#241029d9;border-radius:20px;padding:18px}
+#msg{background:#4a2456}#how{padding-top:18px}
+.soft,dd,label{color:#ead3ee}
+.b{box-shadow:0 3px 0 #1d102499}.b:active:not(:disabled){transform:translateY(3px);box-shadow:none}
+#board .s svg{width:78%;height:78%;position:relative;overflow:visible}
+#board .s::before{content:"";position:absolute;inset:-6%;background:radial-gradient(circle,#fffde8 0 22%,#fff3a0cc 42%,#ffe97a00 70%)}
+.spark path{transform-box:fill-box;transform-origin:center}
+@media(prefers-reduced-motion:no-preference){#board .s::before{animation:glow 2.4s ease-in-out infinite;animation-delay:calc(var(--r)*-370ms)}
+.spark path{animation:twinkle 1.8s ease-in-out infinite;animation-delay:calc(var(--r)*-290ms)}.spark path+path{animation-duration:2.5s}
+#sky circle:nth-child(3n){animation:twinkle 3.4s ease-in-out infinite}#sky circle:nth-child(6n){animation-duration:5s}#sky circle{transform-box:fill-box;transform-origin:center}
+#board .s svg{animation:pop .28s cubic-bezier(.3,1.7,.5,1)}#board.won .s svg{animation:hop .7s ease-in-out 4;animation-delay:calc(var(--r)*90ms)}}
+@keyframes glow{50%{opacity:.55;transform:scale(.82)}}@keyframes twinkle{50%{opacity:.25;transform:scale(.35) rotate(45deg)}}@keyframes pop{from{transform:scale(.2) rotate(-40deg)}}@keyframes hop{50%{transform:translateY(-22%) rotate(12deg) scale(1.12)}}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.b,select{font:500 16px Fredoka,"Trebuchet MS",sans-serif;min-height:46px;border-radius:12px;border:0;padding:0 14px;background:#54305f;color:var(--ink);cursor:pointer}
+.b:hover,select:hover{background:#66406f}.b:disabled{opacity:.45;cursor:default}
+.main{background:var(--pink);color:var(--dark)}.main:hover{background:#ffa9c8}
+.b:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+label{display:grid;gap:4px;flex:1 1 120px;font-size:15px;color:var(--soft)}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;color:var(--ink);flex:none}
+.check input{width:22px;height:22px;accent-color:var(--pink)}
+#time{font-size:40px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+#msg{background:var(--deep);border-radius:14px;padding:14px 16px;min-height:86px;display:grid;gap:10px;align-content:center;justify-items:start}
+#side{display:grid;gap:16px;align-content:start}
+body:not([data-mode=play]) .play,body:not([data-mode=edit]) .edit,body:not([data-mode=steps]) .steps{display:none!important}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}.two .b{padding:6px 10px}
+h2{font-size:20px;line-height:1.2;margin:0;font-weight:600}
+#pal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#pal button{min-height:46px;border:3px solid transparent;border-radius:12px;cursor:pointer;font:500 14px Fredoka,"Trebuchet MS",sans-serif;color:var(--dark);padding:0}
+#pal button[aria-pressed=true]{outline:3px solid #fff;outline-offset:1px}
+#how{padding-top:14px}#how h2{font-size:26px;margin-bottom:14px}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:18px 32px;margin:0 0 20px}
+dt{font-weight:600;font-size:19px;color:var(--pink)}dd{margin:0;color:var(--soft);font-size:16px}
+#top{justify-content:space-between}#set{display:grid;gap:16px}.phone{display:none}
+.erow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+#gum{background:#54305f;color:var(--ink)!important}
+button,select,label{touch-action:manipulation}
+/* Téléphone : tout tient sur un écran, les boutons en bas ; réglages et techniques dans le menu */
+@media(max-width:819px) and (orientation:portrait){
+body{height:100%}html{height:100%}
+body:not(.menu) main{height:100%}main{display:flex;flex-direction:column;gap:8px;padding:8px 12px max(10px,env(safe-area-inset-bottom))}
+#side{display:contents}.phone{display:inline-block}
+body:not(.menu) :is(header,#set,#how),body.menu :is(#frame,#top,#msg,.low){display:none}
+body.menu :is(#set,#how){background:#241029d9;border-radius:20px;padding:16px}
+#top,#srow,.erow{order:1;flex-wrap:nowrap}#frame{order:2}#pal{order:3}#msg{order:4;flex:1 1 0;overflow:auto}.low{order:5;position:sticky;bottom:8px;z-index:3}
+#time{font-size:30px}#best{flex:1;text-align:right;font-size:15px;line-height:1.2}.b{padding:0 12px}
+#frame{min-width:0;width:min(100%,max(270px,calc(100vh - 236px)));width:min(100%,max(270px,calc(100dvh - 236px)));margin:0 auto;padding:4px;border-radius:12px;box-shadow:none}
+[data-mode=edit] #frame{width:min(100%,max(270px,calc(100dvh - 288px)))}
+#msg{padding:10px 12px;gap:8px;min-height:88px;align-content:start;font-size:16px;line-height:1.35;border-radius:12px}#msg h2{font-size:17px}
+#msg{grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:4px!important;justify-items:stretch}#msg h2,#msg p{grid-column:1}#msg p{font-size:15px}#msg #act{grid-area:1/2/3/3;align-self:start;position:sticky;top:0;min-height:52px;max-width:112px;font-size:15px;line-height:1.15;padding:4px 10px}.low .b{min-height:52px;font-size:17px}
+#srow .b{flex:1}
+.erow{display:flex;gap:6px}.erow .b{flex:1 1 auto;padding:0 8px;font-size:15px}.erow label{flex:1 1 92px;gap:0}.erow label span{display:none}.erow select{padding:0 6px;width:100%}
+#pal{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}#pal button{font-size:0;min-height:44px;border-radius:9px}#gum::before{content:"✕";font-size:18px}
+}
+@media(min-width:820px){#how{grid-column:1/-1}main{grid-template-columns:minmax(0,1.5fr) minmax(290px,1fr);padding-top:30px}main{grid-template-rows:auto 1fr}#frame{grid-row:1/3;margin-top:0}}
+</style></head><body data-mode="play">
+<svg id="sky" aria-hidden="true" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="g0" x2="0" y2="1"><stop stop-color="#2a1138"/><stop offset=".6" stop-color="#5b2560"/><stop offset="1" stop-color="#b04a78"/></linearGradient></defs><path fill="url(#g0)" d="M0 0h1200v900H0z"/><g fill="#ffe9f4"><circle cx="483" cy="310" r="1" opacity="0.9"/><circle cx="811" cy="490" r="1.4" opacity="0.4"/><circle cx="136" cy="20" r="2.8" opacity="0.9"/><circle cx="592" cy="60" r="1.4" opacity="0.9"/><circle cx="1099" cy="368" r="2" opacity="0.4"/><circle cx="217" cy="268" r="1.4" opacity="0.4"/><circle cx="533" cy="278" r="1.4" opacity="0.4"/><circle cx="634" cy="296" r="2" opacity="0.4"/><circle cx="691" cy="397" r="1.4" opacity="0.4"/><circle cx="506" cy="484" r="2" opacity="0.4"/><circle cx="1121" cy="307" r="1" opacity="0.6"/><circle cx="1172" cy="319" r="1.4" opacity="0.6"/><circle cx="867" cy="613" r="2" opacity="0.6"/><circle cx="924" cy="165" r="1.4" opacity="0.6"/><circle cx="531" cy="44" r="1" opacity="0.4"/><circle cx="947" cy="287" r="2.8" opacity="0.9"/><circle cx="702" cy="148" r="1.4" opacity="0.4"/><circle cx="845" cy="207" r="2.8" opacity="0.6"/><circle cx="376" cy="364" r="2.8" opacity="0.9"/><circle cx="656" cy="571" r="1.4" opacity="0.6"/><circle cx="206" cy="63" r="1.4" opacity="0.6"/><circle cx="1192" cy="243" r="1" opacity="0.6"/><circle cx="363" cy="297" r="2.8" opacity="0.4"/><circle cx="87" cy="365" r="1" opacity="0.6"/><circle cx="669" cy="18" r="2" opacity="0.6"/><circle cx="658" cy="156" r="2.8" opacity="0.9"/><circle cx="159" cy="300" r="1.4" opacity="0.6"/><circle cx="598" cy="139" r="2" opacity="0.6"/><circle cx="325" cy="339" r="1" opacity="0.6"/><circle cx="91" cy="465" r="1.4" opacity="0.6"/><circle cx="742" cy="297" r="1" opacity="0.6"/><circle cx="424" cy="434" r="1.4" opacity="0.4"/><circle cx="121" cy="63" r="1" opacity="0.9"/><circle cx="345" cy="609" r="1.4" opacity="0.9"/><circle cx="83" cy="559" r="2.8" opacity="0.9"/><circle cx="510" cy="329" r="1" opacity="0.4"/><circle cx="1083" cy="299" r="2.8" opacity="0.9"/><circle cx="410" cy="489" r="1.4" opacity="0.4"/><circle cx="898" cy="420" r="2.8" opacity="0.4"/><circle cx="448" cy="431" r="2.8" opacity="0.4"/><circle cx="876" cy="220" r="2.8" opacity="0.4"/><circle cx="64" cy="37" r="2" opacity="0.6"/><circle cx="496" cy="538" r="1.4" opacity="0.4"/><circle cx="854" cy="267" r="1.4" opacity="0.6"/><circle cx="105" cy="322" r="1" opacity="0.9"/><circle cx="825" cy="41" r="2.8" opacity="0.6"/><circle cx="190" cy="440" r="1.4" opacity="0.9"/><circle cx="338" cy="344" r="2" opacity="0.9"/><circle cx="965" cy="322" r="2.8" opacity="0.9"/><circle cx="440" cy="274" r="2" opacity="0.6"/><circle cx="1016" cy="76" r="2" opacity="0.9"/><circle cx="391" cy="45" r="2.8" opacity="0.9"/><circle cx="261" cy="275" r="1" opacity="0.4"/><circle cx="951" cy="582" r="2.8" opacity="0.9"/><circle cx="826" cy="399" r="1.4" opacity="0.4"/><circle cx="432" cy="160" r="1" opacity="0.9"/><circle cx="527" cy="118" r="2.8" opacity="0.6"/><circle cx="455" cy="563" r="1" opacity="0.4"/><circle cx="331" cy="338" r="2.8" opacity="0.9"/><circle cx="900" cy="27" r="1" opacity="0.4"/><circle cx="231" cy="500" r="2" opacity="0.9"/><circle cx="284" cy="42" r="2" opacity="0.4"/><circle cx="1071" cy="10" r="2" opacity="0.6"/><circle cx="153" cy="87" r="2.8" opacity="0.6"/><circle cx="420" cy="318" r="2.8" opacity="0.4"/><circle cx="996" cy="409" r="1" opacity="0.4"/><circle cx="234" cy="374" r="2.8" opacity="0.6"/><circle cx="909" cy="68" r="1.4" opacity="0.9"/><circle cx="619" cy="490" r="2.8" opacity="0.4"/><circle cx="1143" cy="171" r="2" opacity="0.4"/></g><path fill="#7d3468" d="M0 760c160-90 300-60 450-10s290 20 420-50 230-60 330 0v200H0z"/><path fill="#54234f" d="M0 830c190-70 330-10 520-20s260-90 430-70 180 50 250 40v120H0z"/><path fill="#35173f" d="M0 870c220-40 420 10 640-10s380-50 560-20v60H0z"/></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fffef0"/><stop offset=".45" stop-color="#ffe45c"/><stop offset="1" stop-color="#ffae1a"/></linearGradient></svg>
+<main>
+<header><h1>Jeu des étoiles</h1>
+<p class="soft">Une étoile par ligne, par colonne et par région de couleur. Deux étoiles ne se touchent jamais, même en diagonale.</p></header>
+<div id="frame"><div id="board" role="group" aria-label="Grille de jeu"></div><div id="wait" role="status">Création d'une grille…</div></div>
+<section id="side">
+<div class="erow edit"><button class="b" id="back">Retour</button><label for="esize"><span>Taille</span><select id="esize" aria-label="Taille de la grille"></select></label><button class="b" id="eundo">Annuler</button><button class="b" id="eclear">Effacer</button></div>
+<div class="edit" id="pal" role="group" aria-label="Couleur à peindre"></div>
+<div class="row play" id="top"><span id="time">0:00</span><span id="best" class="soft"></span><button class="b phone" id="menu">Menu</button></div>
+<div class="tools play low"><button class="b" id="undo">Annuler</button><button class="b" id="clear">Effacer</button><button class="b" id="hint">Indice</button></div>
+<div class="row steps" id="srow"><button class="b" id="leave">Jouer cette grille</button><button class="b" id="modify">Modifier</button></div>
+<div id="msg"><h2 id="tech" hidden></h2><p id="txt" role="status"></p><button class="b main" id="act" hidden></button></div>
+<div class="tools two steps low"><button class="b" id="prev">Précédente</button><button class="b main" id="next">Suivante</button></div>
+<div class="tools two edit low"><button class="b main" id="solveit">Expliquer</button><button class="b" id="playit">Jouer</button></div>
+<div id="set" class="play">
+<div class="row"><label for="size">Taille<select id="size"></select></label><label for="level">Niveau<select id="level"><option value="1">Facile</option><option value="2">Moyen</option><option value="3">Difficile</option><option value="4">Expert</option><option value="5">Maître</option><option value="6">Diabolique</option></select></label></div>
+<button class="b main" id="new">Nouvelle grille</button>
+<div class="tools two"><button class="b" id="walk">Expliquer pas à pas</button><button class="b" id="make">Créer ma grille</button></div>
+<label class="check" for="auto"><input type="checkbox" id="auto" checked>Croix automatiques autour des étoiles</label>
+<button class="b phone" id="close">Reprendre la partie</button>
+</div>
+</section>
+<section id="how"><h2>Les techniques, dans l'ordre à essayer</h2>
+<dl>
+<div><dt>Case unique</dt><dd>Une région, une ligne ou une colonne n'a plus qu'une case possible. L'étoile va là. Commence par les plus petites régions.</dd></div>
+<div><dt>Région alignée</dt><dd>Toutes les cases possibles d'une région sont sur une même ligne ou colonne. Mets des croix sur le reste de cette ligne.</dd></div>
+<div><dt>Ligne réservée</dt><dd>À l'inverse, toutes les cases possibles d'une ligne sont dans une seule région. Mets des croix sur le reste de la région.</dd></div>
+<div><dt>Case bloquante</dt><dd>Une étoile à cet endroit ne laisserait aucune case à une région, une ligne ou une colonne. Mets une croix.</dd></div>
+<div><dt>Groupes</dt><dd>Deux régions tiennent dans deux lignes : ces lignes leur sont réservées. Cela marche aussi avec trois ou quatre.</dd></div>
+<div><dt>Essai en chaîne</dt><dd>En dernier recours, suppose une étoile et suis les conséquences jusqu'à une impossibilité. Les niveaux Expert, Maître et Diabolique l'exigent, de plus en plus souvent.</dd></div>
+</dl>
+<p>Pour aller plus vite, après chaque étoile, revérifie d'abord sa ligne, sa colonne et les régions voisines. Garde la plus grande région pour la fin. Aux niveaux les plus durs, essaie d'abord les cases de la région qui a le moins de possibilités.</p></section>
+</main>
+<script>
+/*LOGIC*/
+// Une grille : n (taille), reg (région de chaque case), sol (colonne de l'étoile de chaque ligne).
+const rnd=k=>Math.floor(Math.random()*k);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const near=(n,c)=>{const r=c/n|0,x=c%n,o=[];if(r)o.push(c-n);if(r<n-1)o.push(c+n);if(x)o.push(c-1);if(x<n-1)o.push(c+1);return o};
+const clash=(n,reg,a,b)=>{const r=a/n|0,x=a%n,s=b/n|0,y=b%n;return a!==b&&(r===s||x===y||reg[a]===reg[b]||(Math.abs(r-s)<2&&Math.abs(x-y)<2))};
+function solve(n,reg,max,skip){ // jusqu'à max solutions différentes de skip
+  const out=[],p=[];let cols=0,regs=0;
+  (function go(r){
+    if(r===n){if(!skip||p.some((c,i)=>c!==skip[i]))out.push([...p]);return}
+    for(let c=0;c<n&&out.length<max;c++){const g=reg[r*n+c];
+      if(cols>>c&1||regs>>g&1||(r&&Math.abs(p[r-1]-c)<2))continue;
+      cols|=1<<c;regs|=1<<g;p[r]=c;go(r+1);cols&=~(1<<c);regs&=~(1<<g);p.length=r}
+  })(0);return out}
+function randomStars(n){for(;;){const p=shuffle([...Array(n).keys()]);if(p.every((c,i)=>!i||Math.abs(c-p[i-1])>1))return p}}
+function connectedWithout(n,reg,cell){const g=reg[cell],all=[];reg.forEach((v,i)=>{if(v===g&&i!==cell)all.push(i)});
+  if(!all.length)return false;const seen=new Set([all[0]]),q=[all[0]];
+  while(q.length)for(const m of near(n,q.pop()))if(m!==cell&&reg[m]===g&&!seen.has(m)){seen.add(m);q.push(m)}
+  return seen.size===all.length}
+function tryGrid(n){
+  const sol=randomStars(n),reg=Array(n*n).fill(-1),w=sol.map(()=>.15+Math.random());
+  sol.forEach((c,r)=>reg[r*n+c]=r);
+  for(let left=n*n-n;left;){const c=rnd(n*n);if(reg[c]<0)continue;if(Math.random()>w[reg[c]])continue;
+    const f=near(n,c).filter(m=>reg[m]<0);if(f.length){reg[f[rnd(f.length)]]=reg[c];left--}}
+  for(let k=0;k<80;k++){const alt=solve(n,reg,1,sol)[0];if(!alt)return{n,reg,sol};
+    let done=false;
+    for(const r of shuffle([...Array(n).keys()])){if(alt[r]===sol[r])continue;const c=r*n+alt[r];
+      const o=near(n,c).map(m=>reg[m]).filter(g=>g!==reg[c]);
+      if(o.length&&connectedWithout(n,reg,c)){reg[c]=o[rnd(o.length)];done=true;break}}
+    if(!done)return null}
+  return null}
+const NAMES=['rouge','orange','jaune','verte','turquoise','bleue','violette','rose','grise','brune'];
+function subsets(a,k){const o=[];(function f(i,s){if(s.length===k){o.push(s);return}for(let j=i;j<a.length;j++)f(j+1,[...s,a[j]])})(0,[]);return o}
+const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' et '+a[a.length-1];
+// Prochaine déduction. marks : 0 vide, 1 croix, 2 étoile. Renvoie {tier,star|cross,zone,text} ou null.
+function deduce(n,reg,marks,shallow){
+  const all=[...Array(n*n).keys()],stars=all.filter(c=>marks[c]===2);
+  const cand=all.filter(c=>marks[c]===0&&!stars.some(s=>clash(n,reg,s,c)));
+  const kinds={R:c=>c/n|0,C:c=>c%n,G:c=>reg[c]},units=[];
+  for(const k in kinds)for(let i=0;i<n;i++){if(stars.some(s=>kinds[k](s)===i))continue;
+    units.push({k,i,cells:cand.filter(c=>kinds[k](c)===i),all:all.filter(c=>kinds[k](c)===i),
+      name:k==='R'?'la ligne '+(i+1):k==='C'?'la colonne '+(i+1):'la région '+NAMES[i]})}
+  const cap=s=>s[0].toUpperCase()+s.slice(1);
+  units.sort((a,b)=>(b.k==='G')-(a.k==='G')||a.all.length-b.all.length);
+  for(const u of units)if(u.cells.length===1)return{tier:1,tech:'Case unique',star:u.cells[0],zone:u.all,text:cap(u.name)+" n'a plus qu'une case possible : l'étoile va là."};
+  const fams={R:units.filter(u=>u.k==='R'),C:units.filter(u=>u.k==='C'),G:units.filter(u=>u.k==='G')};
+  const pairs=[['G','R'],['G','C'],['R','G'],['C','G']];
+  const lock=k=>{for(const[a,b]of pairs)for(const s of subsets(fams[a],k)){
+    const inside=new Set(s.flatMap(u=>u.cells)),to=new Set([...inside].map(kinds[b]));if(to.size!==k)continue;
+    const cross=cand.filter(c=>to.has(kinds[b](c))&&!inside.has(c));if(!cross.length)continue;
+    const t=fams[b].filter(u=>to.has(u.i)).map(u=>u.name),f=s.map(u=>u.name);
+    return{tier:k===1?1:3,tech:k>1?(a==='G'?'Groupe de régions':'Groupe de lignes'):a==='G'?'Région alignée':'Ligne réservée',cross,zone:[...inside],text:k===1
+      ?`Toutes les cases possibles de ${f[0]} sont dans ${t[0]}. Son étoile y sera forcément : les autres cases de ${t[0]} sont exclues.`
+      :`${cap(list(f))} n'ont de cases possibles que dans ${list(t)}. Leurs ${k} étoiles les occupent : les autres cases y sont exclues.`}}};
+  const one=lock(1);if(one)return one;
+  for(const u of units){const cross=cand.filter(c=>!u.cells.includes(c)&&u.cells.every(d=>clash(n,reg,c,d)));
+    if(cross.length)return{tier:2,tech:'Case bloquante',cross,zone:u.cells,text:`Une étoile sur ${cross.length>1?"l'une des cases marquées":'la case marquée'} bloquerait toutes les cases possibles de ${u.name}. ${cross.length>1?'Elles sont exclues':'Elle est exclue'}.`}}
+  for(let k=2;k<=4&&k<n;k++){const h=lock(k);if(h)return h}
+  if(shallow)return null;
+  let top=null; // essai en chaîne : la contradiction la plus courte
+  for(const c of cand){const m=[...marks],via=[];m[c]=2;
+    for(let i=1;i<60&&(!top||i<top.i);i++){const d=dead(n,reg,m);if(d){top={i,c,d,via};break}
+      const h=deduce(n,reg,m,true);if(!h)break;if(h.star!==undefined){m[h.star]=2;via.push(h.star)}else h.cross.forEach(x=>m[x]=1)}}
+  if(top)return{tier:4,tech:'Essai en chaîne',cross:[top.c],zone:[],text:`Suppose une étoile sur la case marquée. ${top.via.length?`Cela force une étoile ${list(top.via.map(v=>`ligne ${(v/n|0)+1}, colonne ${v%n+1}`)).replace(' et ',', puis ')}. Alors`:'En suivant les déductions,'} ${top.d} n'a plus aucune case possible. La case est donc exclue.`};
+  const sol=solve(n,reg,1)[0],c=sol&&cand.find(c=>sol[c/n|0]!==c%n);
+  return c===undefined?null:{tier:4,tech:'Essai complet',cross:[c],zone:[],text:"Aucune technique simple ne suffit ici. En essayant toutes les suites possibles, une étoile sur la case marquée ne mène à aucune solution."}}
+// Nom d'une ligne, colonne ou région sans étoile ni case possible, sinon ''.
+function dead(n,reg,m){const st=[];m.forEach((v,c)=>v===2&&st.push(c));const R=new Set,C=new Set,G=new Set;
+  m.forEach((v,c)=>{if(v===2||(v===0&&!st.some(s=>clash(n,reg,s,c)))){R.add(c/n|0);C.add(c%n);G.add(reg[c])}});
+  for(let i=0;i<n;i++){if(!G.has(i))return'la région '+NAMES[i];if(!R.has(i))return'la ligne '+(i+1);if(!C.has(i))return'la colonne '+(i+1)}return''}
+function explain(g){const m=Array(g.n*g.n).fill(0),o=[];
+  while(m.filter(v=>v===2).length<g.n){const h=deduce(g.n,g.reg,m);if(!h)break;o.push({marks:[...m],h});
+    if(h.star!==undefined)m[h.star]=2;else h.cross.forEach(c=>m[c]=1)}
+  o.push({marks:[...m],h:null});return o}
+// Vérifie une grille dessinée à la main : {sol} ou {err,cells}.
+// Change le moins de cases possible pour obtenir une solution unique : { reg, cells } ou null.
+function repair(n,reg){const one=g=>solve(n,g,2).length===1,moves=g=>shuffle(g.flatMap((v,c)=>connectedWithout(n,g,c)?[...new Set(near(n,c).map(m=>g[m]))].filter(x=>x!==v).map(x=>[c,x]):[]));
+  const diff=g=>({reg:g,cells:g.flatMap((v,c)=>v!==reg[c]?[c]:[])});
+  for(const[c,x]of moves(reg)){const g=[...reg];g[c]=x;if(one(g))return diff(g)}
+  let best=null;for(const t=Date.now();Date.now()-t<1500;){const g=[...reg],max=best?best.cells.length-1:3*n;
+    for(let k=0;k<max;k++){const two=solve(n,g,2);let m=moves(g);
+      if(two.length===1)break;if(two.length>1){const bad=new Set([0,1].flatMap(i=>two[i].map((c,r)=>r*n+c).filter((c,r)=>two[1-i][r]!==c%n)));const f=m.filter(([c])=>bad.has(c));if(f.length)m=f}
+      if(!m.length)break;g[m[0][0]]=m[0][1]}
+    if(one(g)){const d=diff(g);if(!best||d.cells.length<best.cells.length)best=d;if(best.cells.length<3)break}}
+  return best}
+function check(n,reg){const blank=reg.flatMap((g,c)=>g<0?[c]:[]);
+  if(blank.length)return{err:blank.length>1?`Il reste ${blank.length} cases à colorier.`:'Il reste une case à colorier.'};
+  const miss=[...Array(n).keys()].filter(g=>!reg.includes(g)).map(g=>NAMES[g]);
+  if(miss.length)return{err:`Il faut ${n} régions. Il manque : ${list(miss)}.`};
+  for(let g=0;g<n;g++){const all=reg.flatMap((v,c)=>v===g?[c]:[]);if(all.length>1){const seen=new Set([all[0]]),q=[all[0]];
+    while(q.length)for(const m of near(n,q.pop()))if(reg[m]===g&&!seen.has(m)){seen.add(m);q.push(m)}
+    if(seen.size<all.length)return{err:`La région ${NAMES[g]} est en plusieurs morceaux. Vérifie ses cases.`}}}
+  const o=solve(n,reg,2);
+  if(!o.length)return{fix:true,err:"Aucune solution possible. Vérifie les couleurs."};
+  if(o.length>1)return{fix:true,cells:[0,1].flatMap(k=>o[k].flatMap((c,r)=>c!==o[1-k][r]?[r*n+c]:[])),err:"Plusieurs solutions possibles, qui diffèrent sur les cases marquées. Vérifie les couleurs."};
+  return{sol:o[0]}}
+// Mesure : level 1 à 6, sc = effort total, full = grille qui exige un essai complet.
+// 1 à 3 : technique la plus dure ; 4 à 6 : nombre d'essais en chaîne nécessaires (1 à 3, 4 à 8, 9 et plus).
+function rate(g){const m=Array(g.n*g.n).fill(0);let t=1,ch=0,sc=0,full=false;
+  while(m.filter(v=>v===2).length<g.n){const h=deduce(g.n,g.reg,m);if(!h)return null;t=Math.max(t,h.tier);sc+=[0,0,.3,1.5,6][h.tier];
+    if(h.tier===4)ch++;if(h.tech==='Essai complet')full=true;
+    if(h.star!==undefined)m[h.star]=2;else h.cross.forEach(c=>m[c]=1)}
+  return{level:full||ch>8?6:ch>3?5:t,sc,full,ch}}
+const MIN={4:6,5:7,6:8}; // taille minimale des niveaux les plus durs
+// Cherche une grille du niveau voulu : part d'une grille au hasard puis déforme ses régions pour la durcir.
+function* search(n,want){for(;;){let g=tryGrid(n);if(!g){yield null;continue}
+  let b=rate(g);if(!b||b.full||b.level>want){yield null;continue}
+  yield{...g,level:b.level};
+  if(want<3)continue;
+  for(let idle=0;idle<250&&b.level<want;idle++){const reg=[...g.reg];
+    for(let k=1+rnd(3);k--;){const c=rnd(n*n),o=near(n,c).map(m=>reg[m]).filter(x=>x!==reg[c]);
+      if(o.length&&g.sol[c/n|0]!==c%n&&connectedWithout(n,reg,c))reg[c]=o[rnd(o.length)]}
+    if(solve(n,reg,1,g.sol).length){yield null;continue}
+    const q=rate({n,reg});
+    if(q&&!q.full&&q.level<=want&&q.sc>=b.sc){if(q.sc>b.sc)idle=0;b=q;g={n,reg,sol:g.sol};yield{...g,level:q.level}}else yield null}}}
+// Réserve des niveaux longs à générer, « niveau-taille » : une région par caractère.
+// Chaque grille est tournée ou retournée (8 façons) et recoloriée avant de servir.
+const BANK={
+'4-10':'0000088111220088113322288113334288833333422883555548883333358888886555778886655577788885557799988555 2222200000242110030044222233309442888333944886655398448866559844866665988886867599988886669999988886 5154444000515524433055522433375555243737555444777755555566775595556777559557777759985799779999999977 0001111111022331111102633333316664433531686643353168644665116866665551888886777199686667119666666666 2222110000222212444044222224304442242430474444440047744454556677455555868744445588844454558995555555 4499911100449921166644492136364499223336449999399644495555969999999996899779969689997996969999999666 1112222008411111220844142225584444223358446622555844466555584666658858447755885877755888887975555588 3333300022433431102844443122284543332288454553888845556886884575686668777666686879966688687798888888 0002211111004221133104422133110044419333444411999345541196937544449633759999993377777993839999993333 5502221113550226161352226666135225664673555566467758555647775888866777585886677755558777775999888777 1444444402144144400211111144221314444446171444454677115555467717555646777778866677777788867779998888 0000000000000022110000032222220073377725407337522544773755559473375556947777777794787777779999777777 0011222226331111112633131111263333111226433116126643335616664355566677445566666745566888694455689999 0000000311000077731122007333112000773311007077331466705744446870574774887777477787788777778888877977 3000222221302225521132222252613332225666335552544633355255463555225556752225586695525588669955555555 3322222000333333211133555322123335533222335533324455559377775996977977589997797758997779779999999997 0035555552033115552263331145526363314552636644455566655555776665665577666665577786666666678888699677 1111100000141110111124441111134444411113444466115344466111534666666753446667675596686767759988777755 0000000000222220110020000011102000401130220440013570004333357004476355777777636577788666657788999555 1111203334511220333455522223745322323374533333377453333333775533366677556366777788666677778999777777 2203311155223331611522233666552333366655223444665526666666552288666677828666666782866666668886966666 4444001111444440511124444051114455535551444553555145465555554556555599775555555977777558897555555999 1110044444111114444422111114432222144433442244455344444555336664454555644444458766444488876449448887 1111122220111112222211111425223441442522344445252233455555723344657772844445572284845555228889995552 0000000001000033111100303355220033333552033344555200333465520003366555770336655578893399557789999995 0000000003000221110340623130034066333303446635300344666533334666553773444655337784666933378666993337 0021111112222122111222222222222233522222523355524252225555595525566599755556666988855669695555569999 3332220002311112002233341220223334422002334442222244464452224446445572448444977744884497774888889977 3300001144300000111433021111143333111114363366744436666777753333666777333366667733866667779888666677 3322220006312000060631202246063222244666224444666672255888667288888868727878866877777888887777888988',
+'4-8':'3300000130031111303313323333333344433353763353537663535377335553 2221100355211033522223335522233355442223554662235777666355733333 3333320233132222311222223332332236333344663353346777543466677444 0011111111111131117122334471777374777753777675557766656577776665 0002211302022213222233332444433325774373555773776655733767777777 1001111111111121113122213131115533344115555455555555556677666666 0000044403000041333022443000022430322244333357447673774477777774 2220000022001144722233347233344477744445677747556674477777777777 0001112201112112002222223344222253444242533344425555566657775566 3331140023314440223111403334414433444444333346457344465577666655 1110222211132222333323223333334236663445333633553336655637336666 0000000051222044552244445522433455222444555554446555774455557744 2223300022231300233333332444333334433333333337533666775333677555 1111110311113333221113131111111311144133444455356644455544477777 0022222242222221424222254443332544444325474444554766645547644444 0001111205113212055132225563322256663264555666665666666655555577 0000003300200113222011430000414300404443054444337556443677566666 0033111100033144222311142233311422533444235534467355344673333444 1112244012222444552324445333244453354477555555775566666755566777 1100000021103303223333335223333352334443555555435666755555777555 2200011122020001222202214200023342222255422255572265575766666777 2211000322211203222222335522266352244666555666665666777655555577 2222022255522211555552215553552245533336455553367753336677555666 3333333013333000122233331442333344423753466677554776777577777775 3322200033322001332222003334444035547470354477704447766047770000 0111111211121222611222336642223366442335664627756666667766666777 3300111133111111311111123331441156611477566166675666676766667777 0000022200320021033222213322522433255544332565543355664437555444 0000000600202016002226160225366642553336425556364456566644566667 3000112230332112333222223332557746335557666557575655775755555777',
+'4-9':'111111103131312233133311223433331333437333333437755333447333336777733836733338836 111111100551511111551512121355512221355442222555552222555662882557767882555777822 411000255441030255444432255466335555466355575666357775666677755668666777668866677 311122000331112020311222220334442222355442262355444662554486622758888626755558666 002277777022271333427771113424733333444733633474753663477773368444777368477777778 622211000662221220662222230666225333462225555466667775666677777666777777668777777 222000003200000133223311133723333333723443333774455333744433336777733333788883333 111111055413311352444311352434333355433333335565555355566585555565587758555588888 555000000550001022570330002573344422577344227577366777576667777777677778777777888 111114402111411442144411422114331422154444442554774442557744662557444466887744444 111111100111111200731444224731554424731554444771555444775544446755545544558555444 066662222666613332666611332644663333644663555866666555866666577867676577887777777 222001111255501311225553313525544333522554456555555556555555566555575766585577776 122222200133222220332224422332224422333224424322265444662665544666675744688877774 111100666116660666413666626433333626434333366444443665444443666444788666444778888 222111100222111111223333111223377551777374451777777451677744441777774444777777888 000000003601040033600440223666640223655444444655544774665574744665777744865774444 330000000300300111330301122333300328444330328465533338466533888666583877668888888 000111122010112124311112224333336224366666444664456664644444444644644774666648884 111111000888111500881115520833444550883445550788445550778645855778885885778888855 022222221222333221233332281334344288334442288388862588333862588777882228778888888 311003333311113233333133223333333622333333624353363644355366648755665648755555688 333331000425531110425533300445533003444533333444533333445556663885666773888886673 223333110622333111662233111666243555666443555666644755668444775668477775688777775 100022222111022222144222222442222235482222255886626555866666655888666657888666655 000111155000015555021115533041111533044411553444455573446457777445455587445555887 002222222401255555401222255444455535445555555455665575445566775444486677888886677 000000111000041111000441221034411111533411661554411661555561681555566687556666887 222220001222200111222222241233222444252222224255522244755556664757756864777788864 222444440222221140222222544232225554232555544225566564522566666555577666887776666',
+'5-10':'0221111111222211133355231313335533331333555333334455555333336566633733666663777766886399776686669777 1102222222112222222242222222234442422663444242666644444566664777776688477788888847778989884477899988 6661000000611100220063311002006636102222466662266646966626559699666675999996667599699866669966666666 3330000005223300015523333005573343000577444355057745445555775555576667555577777755855597975889999997 2333333000233553001122335355513333555554335333354466555555556675995555777599855599559885559999999955 2244111100244444411124445543337774554333767456436376655663637766566663776666866399668686639999888633 4222000333424444113342455413334444544443445555553344445655554455566655477958899547798899557799999555 2000022222200100223222222222332444252553442425553322222557772622665557666666677766678887776997777777 3333333330144422300014422333334433334433444434444544444445554647475577466777777746678877994777787799 0000000666501130006650003222665554322666584432668658882268865858888866555587788655858888868888888889 1111100022811100202488110322248881133444888115544488855555558699999577899959557588955555559995555555 0000000022504444002150004002215030402222505045225555505555555555556655758556666578888655657999966555',
+'5-7':'0223333022311322333132253444225334625533462226666 0002222112222251223335522433552243655666365555666 2202411222241133424413344444333334653333665556666 1100004111122413314243334444343445434346553444666 0000000122204062200406620344622333462255446665554 0000011224400124443004444300464444546655556655555 4110000411122241133324333322443332643355564435666 2200000220011022221442233343622234365523336522333 1111220161122016311224631112466151244615114665555 1133300113334023322402332440222224422225662666666 0000000031122003311200033322043635544663356665555 1100000111222011112223111112111514215551461555446 0000333004031322403112240333544333356663635566663 0000001023331102333312244331444331146333154663315 0001113030132303333230035333000533466355346333334 2220000222231122233312622331462233346225336622553 1100002100420211042221334242111444516111556611111 1000000111002013302201300200135004055540465544446 1111200121120012222201143222414332544455256665555 2002111202212122222252244325224432562245556666665 0000001220011123000003333300333444063333456663555 1122022612222261133246133324615544466655456666555 2110000221113022313304233330444336543433653333665 4000000400110342221034255503465500046555556665555 2220000220010322001332563336556364655666666666666 2200015222011524231554423335433353543335554663355 3311100233113523333352333555445333544555554666555 0000011201111122211132224413244441155551156655555 2200111220001122233162223116422316642211654466665 0000000022001002333100333444035356403555660056666',
+'5-8':'0002222200021122033224220032244503324445033225456332255533775555 0000011500010115220111552433355524663335246553552565535725555557 2220111122222211252333132533331355334333544446635554663377446633 2200033123330311237333113377733366675444677755546677775566777777 1112002215520223155222335553323355543333555555365557733655777776 4000001140211011442111114421316644413166444555665445566655556667 2044411120444141222244442233344455355554555554445567574466677774 0000000100000111000404125344042253344444554444445774466455744644 1112220011322220113222226532244465222224655522226552222765555777 3331110034332115344222153342555554445555555556555566665577665555 0021111122221311211113334444443545455435455555554446557544445775 0002222200022111030222210300002103446625000462250066627566666775 0000002200002212002222122223322224444552444555224646652246666777 0022221100022216222226662773366647773366473333654773766644777776 1111110011111002111311221113332214443337555533375663377755577777 3300111433111214311552243665554436655574666575776666757766667777 1110000311112203414423034444433344333353444463537766655376633333 4000022240001112441112224113315541111115461555557666555577655555 3351111033511222355222223352244433522644355526447556664475555666 2000266622222611223326662233333642343666453444464554666644444467 0033331150313311533111125333144455744477577776775775766755557777 4011111144444211444422224433266242222622444226527444665277755552 2222222011222000222222552663322546666725444467554466675566677777 4422110044222117422331774233311744333177475555774765557777777777 0000044411000044335000423555504433355544555555575566657755777777 2211110022136116223366664233566644455667455566674444666766666677 0011133301114443024444430222443344244445444477454464755544677777 1111111015555115151255551111133514441135441116557666665577655555',
+'5-9':'222222200221444220244444250224334450444433350444665550466665757466555777666667788 333333330331232230332222333332223333344443533348455553338888653338778633888878888 111100111211111131221411331244444533224445555244744454647744444777444444777444844 611111000612122200662220000462522236462555266862255266866666266868666667888666777 533313300553313402533313402553333400533443440555444444655557774888857444888884444 333000002113000002133002222113222422513322444533332464532222664333326677333388877 222201111622200021622222222632266225632664445622666455662267775866666777888667777 000311111330333111300322221333333211336336664356636644557666666557666666557777886 000211111222212131222222131666623335648825335668225355688555755688885755666855555 711111300777713332711113322741113333744115333744185353747685553777688853778888853 001133324701332224711322424755325444775555544777555546777575446775575555777775885 155550044111500444555522444556552243566552444556552284666755284777785584888888884 400011112404041112444446622734444662774444662774554666777766666777776766887777776 101113336111111336412111336414115366444445366444555666447888866747886666777788886 111100000441111177422211177424114337444444437544777777544477776444478777444888777 000000000002200103022201133228803337888804437885844447688444477884447777888477777 100004444133300442333330442333333344366635344333635557333655557336657777333888887 333331120313111220311111122333311142333331442555334422556677422777774424788744444 000000000008888881200888811220334881000544881050548688555548688557558888557778888 222000000241105533244115553244155533445115553445555755544556777545555577555555887 003333312333366112355356612353356616355554666333557766373377766377777666338776666 000111111011111711001217771111217311114417711574717777577777768575776668555577778 003333211303222221333333222633443666664466665666666555776668885677666855666688888',
+'6-10':'5511111110555112241453572244145357244444535777484455557778485575766888577777888855755778789555777777 1111144000141444400014443400201433347022444634777747764477554476667557447777777747788777977778889999 1100000003122222003311522220331155233333115523333415566666441155667447115567777711156887771777777799 0344444447031133342763333944276339994427663955444763399555476639987577633998777769999887799999999999 6611100333621116030362226600036226677733624667755364466675736666677773688866777788866677778866666669 4444441105322441155533244511153322455155433444555544344445554444645585774664888576664448887766669988 3333330000373343112037734312263574433666557743366675774666667777468686797766888679976886667797776666 2211111004222211114422222224443252222244555522244455572244445577244764557777776659778766665977777777 1111220088311112008831311244883331111488358111148835888888883588898986558799998658877799885555999988 2222223330112222300042242230054224453505442455555544445445554664444575496444557599664885779666448557 0000011111005055112265555555256655353555645533335565555558856555955885666995778866669558886669955588 0000000111022200001102222110013332511101442255111146665515516655555511666657788165565577886655557999 2223000144523301115452233155545525315444552535577455255577445555566744555666777789666666678996677777 0000001111033001122200333314240033554444053355444405555444645557444666555777444457779798847777999844 3300021444300522155430552255443005555547005555574700055577776665555777888855777788555575778555555599 1110222222131332322233133332223333222222332222266432225522643333352566837775556683887956668887799996',
+'6-8':'0000000211110002131100223331202534422225337726553337766637777776 0002221103324221032242223322424433324444663555446333354563773555 1112200611220066132220671333666711544667115446776164666766666777 3331000033311110333221113333444437434545774345556744445467774444 1111100012121111122233331252223344522223455527224445277644477766 3300022231202224312222443222226452266664522566445555766655777766 2011111120113331203131112033311120334444203365552000665720077777 2000111122011117224133174441133741117537416775777666755777777777 1100222213022422130244423366664266664442666444556664475566644775 2220001125203001252033005533333355345633533356635555563357777777 1000002211100022100030021003304211134446153334467533364675566666 3334440032441100322441113333441477733444733334557376644577776555 1111000031111200314442053141455511114445111646651666666617766666 0000000002010440223104472334044723344477244447752666447522644477 1100000031110220313222003332224434442244347444456474445564777555',
+'6-9':'000001333111011133211111113111441333114433355111477335114476355144776358111766388 221110000222212220222222250222555354222255554726225544766224554766284454668884444 000000000003330111022300111000301111773333415773744415773776415777766611886666661 000000000230300110233334000333534400663544400633574444665577744666588774666684444 222222000122112220112122233111172333115172443155577444166577744186557754188555554 221111104233133144223331144233344444235444484335454884565454884565557784555558888 200044433222011433722011443720014443727744433777444553677444453667777753887777777 555000001522303311552303333552333333555544363557546663577446333557776333857773333 011111555111122525111112525333142225331144225111444665444466665466666777444866677 100000000111010100221111111111771311141777311144757331114457776887777766888876666 100000004110000044312200004312210044111110445111555555181156777188118777118888887 200022222202022211222222111333224411555222441645444444644466447644467777666666778 222222022332322221332322221833335422836555442866254422862252422882772422882222222 223306111233336441222366411533364441553664444533666664566666444577676448777777488 144444400111424440443424444433422224444445554478844455777848665887848866888888886 222220044211200224312222224312552224333355444535554474533555576555555776885555577'};
+function fromBank(want,n,i){const a=BANK[want+'-'+n].split(' '),b=a[i%a.length],k=((i/a.length|0)+i%a.length)%8,p=shuffle([...Array(n).keys()]);
+  const reg=[...b].map((_,j)=>{let r=j/n|0,x=j%n;if(k&1)x=n-1-x;if(k&2)r=n-1-r;if(k&4)[r,x]=[x,r];return p[b[r*n+x]]});
+  return{n,reg,sol:solve(n,reg,1)[0],level:want}}
+/*END*/
+{
+const $=i=>document.getElementById(i),COL=['#f2695f','#f89b45','#f8dc55','#86cb69','#3fc4b4','#66a3f5','#ab8cee','#f7abd4','#cfd1d8','#b98d6a'];
+const LV=['','Facile','Moyen','Difficile','Expert','Maître','Diabolique'];
+let mode='play',E=null,D=null,epast=[],ink=0;
+const STAR='<svg viewBox="0 0 24 24"><path d="M12 1.8l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.6l-6.3 3.6 1.5-7.1L1.8 9.2 9 8.4z" fill="url(#gold)" stroke="#1d1024" stroke-width="1.6" stroke-linejoin="round"/><circle cx="9.9" cy="11.3" r="1" fill="#1d1024"/><circle cx="14.1" cy="11.3" r="1" fill="#1d1024"/><path d="M10.3 13.6q1.7 1.7 3.4 0" fill="none" stroke="#1d1024" stroke-width="1" stroke-linecap="round"/><path d="M8.6 9.6l2.2-.5 1-2.2" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/><g class="spark" fill="#fff" stroke="#1d1024" stroke-width=".35"><path d="M20.5 .2l.9 2.5 2.5.9-2.5.9-.9 2.5-.9-2.5-2.5-.9 2.5-.9z"/><path d="M3.2 16.6l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></g></svg>';
+const CROSS='<svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20" stroke="#1d1024" stroke-width="4" stroke-linecap="round"/></svg>';
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+D=load('etoiles-brouillon',null)||{n:8,reg:Array(64).fill(-1)};
+let S=null,hint=null,job=0,best=load('etoiles-records',{}),runs=load('etoiles-temps',{});
+$('size').innerHTML=$('esize').innerHTML=[5,6,7,8,9,10].map(n=>`<option value="${n}">${n} × ${n}</option>`).join('');
+const fmt=t=>(t/60|0)+':'+String(t%60).padStart(2,'0'),key=()=>S.n+'-'+S.level;
+const keep=()=>save('etoiles-partie',S);
+const say=(t,label,fn,tech)=>{$('tech').hidden=!tech;$('tech').textContent=tech||'';$('txt').textContent=t;$('act').hidden=!label;$('act').textContent=label||'';$('act').onclick=fn||null};
+const HELP='Touche une case : une croix, puis une étoile. Glisse pour poser plusieurs croix.';
+const menu=v=>{document.body.classList.toggle('menu',v);scrollTo(0,0)};
+$('menu').onclick=()=>menu(true);$('close').onclick=()=>menu(false);
+const go=m=>{menu(false);mode=document.body.dataset.mode=m;$('board').classList.remove('hinting','won')};
+const look=(n,reg,c)=>{const r=c/n|0,x=c%n,g=reg[c];return`background-color:${COL[g]||'#4a2a55'};border-width:${r&&reg[c-n]!==g?3:0}px 0 0 ${x&&reg[c-1]!==g?3:0}px`};
+function build(n=S.n,reg=S.reg){const b=$('board');b.style.gridTemplate=`repeat(${n},minmax(0,1fr))/repeat(${n},minmax(0,1fr))`;
+  b.innerHTML=reg.map((g,c)=>`<button data-c="${c}" tabindex="${c?-1:0}" style="${look(n,reg,c)}"></button>`).join('')}
+function play(){go('play');hint=null;build();$('size').value=S.n;$('level').value=S.level;sizes();$('auto').checked=S.auto;draw()}
+const blocked=(marks=S.marks)=>{const st=marks.flatMap((v,c)=>v===2?[c]:[]);return marks.map((v,c)=>st.some(s=>clash(S.n,S.reg,s,c)))};
+function draw(marks=S.marks,h=hint,autoX=S.auto){const bl=blocked(marks),z=new Set(h?.zone),goal=new Set(h?h.star!==undefined?[h.star]:h.cross:[]);
+  $('board').classList.toggle('hinting',!!h);$('board').classList.toggle('won',mode==='play'&&S.won);
+  [...$('board').children].forEach((e,c)=>{const v=marks[c],auto=!v&&autoX&&bl[c],k=v===2?'s':v===1?'x':auto?'x auto':'';
+    const bad=v===2&&bl[c];
+    e.className=k+(bad?' bad':'')+(z.has(c)?' zone':'')+(goal.has(c)?' goal':'');
+    e.style.setProperty('--r',c/S.n|0);const w=v===2?'s':k?'x':'';if(e.dataset.v!==w){e.dataset.v=w;e.innerHTML=w==='s'?STAR:w?CROSS:''}
+    e.setAttribute('aria-label',`Ligne ${(c/S.n|0)+1}, colonne ${c%S.n+1}, région ${NAMES[S.reg[c]]}, ${v===2?'étoile'+(bad?' en conflit':''):k?'croix':'vide'}`)});
+  $('undo').disabled=!S.past.length||S.won;$('clear').disabled=S.won||!S.marks.some(v=>v);$('hint').disabled=S.won;
+  $('time').textContent=fmt(S.time);const r=best[key()],l=runs[key()]||[];$('best').textContent=r?`Record ${fmt(r)}, moyenne ${fmt(Math.round(l.reduce((a,b)=>a+b,0)/l.length))}`:LV[S.level]+', '+S.n+' × '+S.n}
+const push=()=>{S.past.push([...S.marks]);if(S.past.length>200)S.past.shift()};
+function after(){hint=null;
+  const st=S.marks.flatMap((v,c)=>v===2?[c]:[]);
+  if(st.length===S.n&&!st.some(a=>st.some(b=>clash(S.n,S.reg,a,b)))){S.won=true;
+    let t='Bravo, grille résolue en '+fmt(S.time)+'.';
+    if(S.custom)t+=' Les grilles créées ne comptent pas dans tes temps.';
+    else if(S.hints)t+=` Avec ${S.hints} indice${S.hints>1?'s':''}, le temps ne compte pas comme record.`;
+    else{runs[key()]=[...(runs[key()]||[]),S.time].slice(-10);save('etoiles-temps',runs);
+      if(!best[key()]||S.time<best[key()]){best[key()]=S.time;save('etoiles-records',best);t+=" C'est ton record."}}
+    say(t,'Grille suivante',fresh)}
+  else if(st.some(a=>st.some(b=>clash(S.n,S.reg,a,b))))say('Deux étoiles se gênent : regarde les cases hachurées.');
+  else say(HELP);
+  draw();keep()}
+function cycle(c){if(S.won)return;push();const v=S.marks[c];S.marks[c]=v===2?0:v===1||(S.auto&&blocked()[c])?2:1;after()}
+function showHint(){if(S.won)return;const{n,reg,sol,marks}=S,ok=c=>sol[c/n|0]===c%n;S.hints++;
+  const wrong=marks.findIndex((v,c)=>(v===2&&!ok(c))||(v===1&&ok(c)));
+  if(wrong>=0){const star=marks[wrong]===2;hint={zone:[],cross:[wrong]};
+    say(star?'Cette étoile est mal placée.':'Cette croix est de trop : la case peut encore recevoir une étoile.','La retirer',()=>{push();S.marks[wrong]=0;after()})}
+  else{hint=deduce(n,reg,marks);if(!hint){say(HELP);return}
+    const h=hint;say(h.text,h.star!==undefined?"Placer l'étoile":'Mettre les croix',()=>{push();if(h.star!==undefined)S.marks[h.star]=2;else h.cross.forEach(c=>S.marks[c]=1);after()},h.tech)}
+  draw();keep()}
+const sizes=()=>{const m=MIN[$('level').value]||5;for(const o of $('size').options)o.disabled=+o.value<m;if(+$('size').value<m)$('size').value=m};
+function fresh(){sizes();const n=+$('size').value,want=+$('level').value,find=search(n,want),auto=$('auto').checked,id=++job,t0=Date.now();let alt=null;
+  if(BANK[want+'-'+n]){const u=load('etoiles-reserve',{}),k=want+'-'+n,i=u[k]??rnd(9999);u[k]=i+1;save('etoiles-reserve',u);let g;for(let t=0;t<9;t++){g=fromBank(want,n,i);if(rate(g).level===want)break}return begin(g,want,auto)}
+  $('wait').hidden=false;$('wait').textContent=want>3?"Création d'une grille corsée…":"Création d'une grille…";
+  (function step(){if(id!==job)return;const t=Date.now();let got=null;
+    while(!got&&Date.now()-t<40){const g=find.next().value;if(!g)continue;const d=g.level;
+      if(d===want)got=g;else if(!alt||Math.abs(d-want)<Math.abs(alt.level-want))alt=g}
+    if(!got&&alt&&Date.now()-t0>20000)got=alt;
+    if(!got)return setTimeout(step);
+    begin(got,want,auto)})()}
+function begin(got,want,auto){const n=got.n;
+    S={...got,marks:Array(n*n).fill(0),past:[],time:0,hints:0,won:false,auto};hint=null;$('wait').hidden=true;
+    const m=document.body.classList.contains('menu');play();if(m)menu(true);say(got.level===want?HELP:`Pas de grille « ${LV[want]} » trouvée à cette taille : celle-ci est de niveau « ${LV[got.level]} ».`);keep()}
+// Explication pas à pas : E = {steps, i}
+function step(i){E.i=Math.max(0,Math.min(E.steps.length-1,i));const{marks,h}=E.steps[E.i],last=E.steps.length-1;
+  $('board').classList.remove('hinting');draw(marks,h,true);$('prev').disabled=!E.i;$('next').disabled=E.i===last;
+  if(h)say(h.text+(h.star!==undefined?' Elle élimine sa ligne, sa colonne, sa région et les cases voisines.':''),'',null,`${E.i+1}/${last} : ${h.tech}`);
+  else{const c={};E.steps.forEach(x=>x.h&&(c[x.h.tech]=(c[x.h.tech]||0)+1));
+    say('Techniques utilisées : '+Object.entries(c).map(([k,v])=>`${k.toLowerCase()} (${v})`).join(', ')+'.','',null,`Grille résolue, niveau ${LV[S.level].toLowerCase()}`)}}
+function walk(){if(!S.won)S.hints++;hint=null;keep();E={steps:explain(S),i:0};go('steps');build();$('modify').hidden=!S.custom;step(0)}
+// Création : D = {n, reg} avec -1 pour une case non coloriée
+const EH='Choisis une couleur, puis touche ou glisse sur les cases pour recopier ta grille.';
+function palette(){$('pal').innerHTML=NAMES.slice(0,D.n).map((m,g)=>`<button data-g="${g}" aria-label="${m}" aria-pressed="${ink===g}" style="background:${COL[g]}">${m[0].toUpperCase()+m.slice(1)}</button>`).join('')+`<button id="gum" data-g="-1" aria-label="Gomme" aria-pressed="${ink<0}">Gomme</button>`;
+  $('eundo').disabled=!epast.length}
+function edit(){job++;$('wait').hidden=true;go('edit');if(ink>=D.n)ink=0;$('esize').value=D.n;build(D.n,D.reg);paintAll();palette()}
+function paintAll(){[...$('board').children].forEach((e,c)=>{e.className='';e.style.cssText=look(D.n,D.reg,c);e.setAttribute('aria-label',`Ligne ${(c/D.n|0)+1}, colonne ${c%D.n+1}, ${D.reg[c]<0?'non coloriée':NAMES[D.reg[c]]}`)});save('etoiles-brouillon',D);
+  const k=D.reg.filter(g=>g<0).length;say(k===D.reg.length?EH:k?`Encore ${k} case${k>1?'s':''} à colorier.`:'');if(!k)verdict()}
+const mark=l=>l?.forEach(c=>$('board').children[c].classList.add('goal'));
+// dès que tout est colorié : la grille a-t-elle une solution, et une seule ?
+function verdict(){const r=check(D.n,D.reg);mark(r.cells);
+  if(!r.err)return say('Elle a une seule solution. Choisis Expliquer pour la voir pas à pas, ou Jouer.','',null,'Grille valable');
+  say(r.err,r.fix?'Corriger la grille':'',()=>{const f=repair(D.n,D.reg);if(!f)return say("Je n'ai pas trouvé de correction simple. Change quelques cases et réessaie.",'',null,'Grille à revoir');
+    epush();D.reg=f.reg;paintAll();palette();mark(f.cells);say(`${f.cells.length>1?f.cells.length+' cases ont changé':'Une case a changé'} de couleur, à l'endroit marqué. La grille a maintenant une seule solution. « Annuler » revient en arrière.`,'',null,'Grille corrigée')},'Grille à revoir')}
+const epush=()=>{epast.push([...D.reg]);if(epast.length>100)epast.shift()};
+function useDraft(){const r=check(D.n,D.reg);if(r.err){D.reg.includes(-1)?say(r.err):verdict();return false}
+  S={n:D.n,reg:[...D.reg],sol:r.sol,marks:Array(D.n*D.n).fill(0),past:[],time:0,hints:0,won:false,auto:$('auto').checked,custom:true};S.level=rate(S)?.level||6;hint=null;keep();return true}
+$('make').onclick=$('modify').onclick=edit;$('walk').onclick=walk;
+$('prev').onclick=()=>step(E.i-1);$('next').onclick=()=>step(E.i+1);
+$('leave').onclick=()=>{play();S.won?say('Grille résolue en '+fmt(S.time)+'.','Grille suivante',fresh):say(HELP)};
+$('back').onclick=()=>{if(S)$('leave').onclick();else{go('play');fresh()}};
+$('solveit').onclick=()=>{if(useDraft())walk()};$('playit').onclick=()=>{if(useDraft()){play();say(HELP)}};
+$('pal').onclick=e=>{const b=e.target.closest('button');if(b){ink=+b.dataset.g;palette()}};
+$('eundo').onclick=()=>{if(epast.length){D.reg=epast.pop();paintAll();palette()}};
+$('eclear').onclick=()=>{epush();D.reg=D.reg.map(()=>-1);paintAll();palette();say(EH)};
+$('esize').onchange=e=>{const n=+e.target.value;D={n,reg:Array.from({length:n*n},(_,c)=>{const r=c/n|0,x=c%n;return r<D.n&&x<D.n&&D.reg[r*D.n+x]<n?D.reg[r*D.n+x]:-1})};epast=[];edit()};
+let down=null,drag=false;
+const at=e=>{const b=document.elementFromPoint(e.clientX,e.clientY)?.closest('#board button');return b?+b.dataset.c:null};
+$('board').addEventListener('pointerdown',e=>{if(e.button||mode==='steps')return;const c=at(e);if(mode==='edit'){if(c===null)return;epush();down=c;D.reg[c]=ink;paintAll();palette();return}if(!S||S.won)return;down=c;drag=false});
+addEventListener('pointermove',e=>{if(down===null)return;const c=at(e);if(mode==='edit'){if(c!==null&&D.reg[c]!==ink){D.reg[c]=ink;paintAll()}return}if(c===null||(c===down&&!drag))return;
+  const free=k=>S.marks[k]===0&&!(S.auto&&blocked()[k]);
+  if(!drag){drag=true;push();hint=null;if(free(down))S.marks[down]=1}
+  if(free(c)){S.marks[c]=1}draw()});
+addEventListener('pointerup',e=>{if(down===null)return;const c=down;down=null;if(mode!=='play')return;if(drag)after();else if(at(e)===c)cycle(c)});
+addEventListener('pointercancel',()=>{if(down!==null&&drag&&mode==='play')after();down=null});
+$('board').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||e.detail)return;if(mode==='play')cycle(+b.dataset.c);else if(mode==='edit'){epush();D.reg[+b.dataset.c]=ink;paintAll();palette()}});
+$('board').addEventListener('keydown',e=>{const c=+e.target.dataset.c,n=mode==='edit'?D.n:S.n,d={ArrowUp:c>=n?-n:0,ArrowDown:c<n*n-n?n:0,ArrowLeft:c%n?-1:0,ArrowRight:c%n<n-1?1:0}[e.key];
+  if(d===undefined)return;e.preventDefault();const t=$('board').children[c+d];e.target.tabIndex=-1;t.tabIndex=0;t.focus()});
+$('undo').onclick=()=>{if(S.past.length){S.marks=S.past.pop();after()}};
+$('clear').onclick=()=>{push();S.marks=S.marks.map(()=>0);after()};
+$('hint').onclick=showHint;$('new').onclick=()=>{menu(false);fresh()};$('size').onchange=fresh;$('level').onchange=fresh;
+$('auto').onchange=e=>{S.auto=e.target.checked;draw();keep()};
+setInterval(()=>{if(S&&mode==='play'&&!S.won&&!document.hidden&&!document.body.classList.contains('menu')&&$('wait').hidden){S.time++;$('time').textContent=fmt(S.time);if(S.time%5===0)keep()}},1000);
+window.claude?.hot?.snapshot(()=>({S,D,mode}));
+const start=d=>{go('play');if(d?.D?.reg)D=d.D;const s=d?.S?.reg?d.S:d?.reg?d:load('etoiles-partie',null);
+  if(s?.reg&&s.marks?.length===s.n*s.n){S=s;$('wait').hidden=true;$('leave').onclick()}
+  else{$('size').value=7;$('level').value=1;fresh()}
+  if(d?.mode==='edit')edit()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script></body></html>

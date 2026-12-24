@@ -1,0 +1,36 @@
+/* Jeux simples : memory, solitaire, proverbes, intrus, coloriage, souvenirs */
+:root{color-scheme:dark;--bg:#35173f;--deep:#241029;--ink:#fff4fb;--soft:#ead3ee;--pink:#ff8fb8;--dark:#1d1024;--ok:#9be28a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}html{background:#5b2560}
+body{margin:0;background:linear-gradient(#2a1138,#5b2560 65%,#a04572) fixed;color:var(--ink);font:21px/1.4 Fredoka,"Trebuchet MS",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}p{margin:0}
+h1{font-size:clamp(36px,6vw,52px);line-height:1.05;margin:0 0 10px;font-weight:600}
+button{font:500 22px/1.2 Fredoka,"Trebuchet MS",sans-serif;min-height:60px;border:0;border-radius:16px;padding:8px 22px;background:#64396f;color:var(--ink);cursor:pointer;box-shadow:0 3px 0 #1d102499;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:active{transform:translateY(2px)}button:disabled{opacity:.4;cursor:default}
+.main,[aria-pressed=true]{background:var(--pink);color:var(--dark)}
+button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+#home{max-width:1000px;margin:auto;padding:28px 16px 48px;display:grid;gap:26px}
+#levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px}
+#levels button{min-height:120px;font-size:28px;font-weight:600;background:#ffd76a;color:var(--dark);border-radius:22px}
+#levels small{display:block;font-weight:400;font-size:20px;margin-top:4px}
+#play{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;padding:10px}
+#bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#bar button{min-height:54px;padding:4px 18px;font-size:20px}
+#info{margin-left:auto;font-weight:600;font-size:22px}
+#win{position:fixed;inset:0;background:#1d1024a0;display:grid;place-items:center;z-index:900;padding:16px}
+#win>div{background:var(--bg);border-radius:26px;padding:30px;display:grid;gap:22px;justify-items:center;text-align:center;max-width:620px;box-shadow:0 10px 0 #1d102499}
+#win h2{font-size:36px;line-height:1.1;margin:0;font-weight:600}
+#win .row{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+/* questions : proverbes, intrus, souvenirs */
+#quiz{overflow:auto;display:grid;align-content:safe center;justify-items:center;gap:clamp(12px,2.4vh,26px);padding:6px 6px 20px;text-align:center}
+#q{font-size:clamp(27px,4.6vw,42px);line-height:1.2;font-weight:600;max-width:900px;text-wrap:balance}
+#pic{height:clamp(84px,17vh,170px);background:#fff4fb;border-radius:50%;padding:clamp(12px,2.4vh,26px);aspect-ratio:1;object-fit:contain}
+#ans{display:grid;gap:14px;width:100%;max-width:720px}
+#ans button{min-height:clamp(64px,9vh,84px);font-size:clamp(23px,3.2vw,29px);background:#fff4fb;color:var(--dark)}
+#ans.four{grid-template-columns:repeat(2,minmax(0,1fr));max-width:min(760px,82vh)}
+#ans.four button{padding:10px;display:grid;justify-items:center;align-content:center;gap:4px}
+#ans.four img{width:min(100%,21vh,210px);aspect-ratio:1;display:block}
+@media(orientation:landscape) and (min-width:900px){#ans.four{grid-template-columns:repeat(4,minmax(0,1fr));max-width:1100px}}
+#ans button.no{opacity:.32;box-shadow:none}#ans button.yes{background:var(--ok);opacity:1;box-shadow:0 0 0 5px #fff}
+#after{min-height:132px;display:grid;gap:14px;justify-items:center;align-content:start;max-width:760px;font-size:23px}
+#after button{min-width:220px;font-size:25px;font-weight:600}
+@media(max-width:600px){body{font-size:19px}#bar button{min-height:48px;font-size:18px;padding:4px 13px}#play{padding:8px}#after{font-size:20px}#info{font-size:19px}#ans.four img{width:min(100%,15vh)}#ans.four button{padding:6px;font-size:21px}#q{font-size:25px}#quiz{gap:12px}#after{min-height:120px;gap:10px}}

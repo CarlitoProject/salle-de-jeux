@@ -1,0 +1,33 @@
+:root{color-scheme:dark;--bg:#35173f;--deep:#241029;--ink:#fff4fb;--soft:#ead3ee;--pink:#ff8fb8;--dark:#1d1024}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}html{background:#5b2560}
+body{margin:0;background:linear-gradient(#2a1138,#5b2560 65%,#a04572) fixed;color:var(--ink);font:18px/1.45 Fredoka,"Trebuchet MS",sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+h1{font-size:clamp(34px,6vw,48px);line-height:1.05;margin:0 0 6px;font-weight:600}h2{font-size:24px;line-height:1.2;margin:0 0 12px;font-weight:600}p{margin:0}
+button{font:500 18px Fredoka,"Trebuchet MS",sans-serif;min-height:54px;border:0;border-radius:14px;padding:6px 18px;background:#64396f;color:var(--ink);cursor:pointer;box-shadow:0 3px 0 #1d102499}
+button:active{transform:translateY(2px)}button:disabled{opacity:.45}
+.main,[aria-pressed=true]{background:var(--pink);color:var(--dark)}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#home{max-width:1080px;margin:auto;padding:28px 16px 48px;display:grid;gap:28px}
+#levels{display:flex;flex-wrap:wrap;gap:10px}#levels button{flex:1 1 130px}
+#pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:18px}
+#pics button{padding:8px 8px 10px;display:grid;gap:8px;background:var(--deep);border-radius:18px}
+#pics img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block}
+.th{display:block;aspect-ratio:4/3;border-radius:12px;background-size:600% 400%;background-color:#1d1024}
+#pics small{display:block;font-size:15px;color:var(--soft);font-weight:400}#pics button{align-content:start;position:relative}#pics .done::after{content:'✓ Fait';position:absolute;top:14px;right:14px;background:var(--pink);color:var(--dark);border-radius:10px;padding:2px 10px;font-weight:600;font-size:16px}
+#err{color:#ffd23f;font-weight:500}#err:empty{display:none}.note{color:var(--soft);font-size:15px}
+#levels small{display:block;font-size:15px;font-weight:400}
+#play{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;padding:10px}
+#bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#bar button{min-height:48px;padding:4px 14px;font-size:17px}
+#left{margin-left:auto;font-weight:600;font-size:20px;white-space:nowrap}
+.box{overflow:auto;border-radius:10px;overscroll-behavior:contain;touch-action:pan-x pan-y;scrollbar-width:none}
+.pan{position:relative;cursor:pointer;border-radius:8px;overflow:hidden}.pan img{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
+.pan i{position:absolute;border-radius:50%;pointer-events:none}
+.ring{border:5px solid #fff;box-shadow:0 0 0 3px #1d1024,inset 0 0 0 3px #1d1024}
+.hint{border:6px dashed var(--pink);box-shadow:0 0 0 3px #1d1024}
+.miss{border:4px solid #1d1024;background:#ffffffb0}
+#win{position:fixed;inset:0;background:#1d102470;display:grid;place-items:end center;z-index:20;padding:16px}
+#win>div{background:var(--bg);border-radius:22px;padding:22px;display:grid;gap:16px;justify-items:center;text-align:center}
+#win .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+@media(prefers-reduced-motion:no-preference){.ring{animation:in .35s}.hint{animation:bl .6s infinite alternate}}
+@keyframes in{from{transform:scale(2);opacity:0}}@keyframes bl{to{opacity:.35}}

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Coloriage</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="polices/fredoka.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="simple.css">
+<style>#pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:18px}
+#pics button{background:#fffaf3;color:var(--dark);padding:10px;border-radius:22px;font-weight:600;display:grid;gap:6px}#pics svg{width:100%;aspect-ratio:1;display:block}
+#feuille{display:grid;place-items:center;overflow:hidden}#feuille svg{background:#fffaf3;border-radius:14px;cursor:pointer;touch-action:manipulation}
+svg .z{fill:#fffaf3;stroke:#2b1a33;stroke-width:3.5;stroke-linejoin:round;transition:fill .2s}svg .t{fill:none;stroke:#2b1a33;stroke-width:3.5;stroke-linecap:round;pointer-events:none}
+#play{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+#pal{display:grid;grid-template-columns:repeat(10,minmax(0,62px));gap:8px;justify-content:center}
+#pal button{min-height:0;aspect-ratio:1;padding:0;border-radius:50%;border:3px solid #1d102466;box-shadow:none}#pal [aria-pressed=true]{outline:5px solid #fff;outline-offset:1px;border-color:#1d1024}
+#pal .gomme{border:3px dashed #2b1a33}
+@media(orientation:landscape) and (min-width:700px){#play{grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto}#bar{grid-column:1/-1}#pal{grid-template-columns:repeat(2,min(62px,8.200vh));align-content:center;padding-right:8px}}
+@media(max-width:600px){#pal{gap:6px}}</style></head><body>
+<main id="home"><header><h1>Coloriage</h1><p>Choisis un dessin. Prends une couleur, puis touche une zone pour la remplir.</p></header><div id="pics"></div></main>
+<main id="play" hidden><div id="bar"><button id="exit">Dessins</button><button id="annule">Annuler</button><button id="vide">Tout effacer</button></div><div id="feuille"></div><div id="pal"></div></main>
+<div id="win" hidden role="dialog" aria-label="Partie terminée"></div>
+<script src="simple.js"></script>
+<script src="coloriage.js"></script>
+<script>
+{
+const PAL=[['#d62f3f','Rouge'],['#f27a2b','Orange'],['#f7c62f','Jaune'],['#fbe9a0','Jaune pâle'],['#a9cf4f','Vert clair'],['#3e8f4a','Vert'],['#1f5a4a','Vert foncé'],['#6fc7c4','Turquoise'],['#a8d8f0','Bleu ciel'],['#3c82c9','Bleu'],['#22417f','Bleu foncé'],['#b9a2e0','Lilas'],['#7a4aa5','Violet'],['#f9b7cc','Rose pâle'],['#e8628f','Rose'],['#8c2f4e','Bordeaux'],['#d9a977','Beige'],['#8a5633','Marron'],['#8b8792','Gris'],['','Gomme']];
+let k=0,cou=0,av=[];const cle=i=>'maman-coloriage-'+DESSINS[i][0];
+const peint=(svg,i)=>{const m=lire(cle(i),{});svg.querySelectorAll('.z').forEach((z,n)=>z.style.fill=m[n]===undefined?'':PAL[m[n]]?.[0]||'')};
+const svg=i=>`<svg viewBox="0 0 800 800" role="img" aria-label="${DESSINS[i][1]}">${DESSINS[i][2]()}</svg>`;
+const galerie=()=>{$('pics').innerHTML=DESSINS.map((d,i)=>`<button data-i="${i}">${svg(i)}${d[1]}</button>`).join('');$('pics').querySelectorAll('svg').forEach((s,i)=>peint(s,i))};
+const taille=()=>{const f=$('feuille'),s=f.firstChild;if(s){const c=Math.min(f.clientWidth,f.clientHeight);s.style.width=s.style.height=c+'px'}};
+const maj=()=>{peint($('feuille').firstChild,k);$('annule').disabled=!av.length};
+const palette=()=>$('pal').innerHTML=PAL.map((p,i)=>`<button data-i="${i}" class="${p[0]?'':'gomme'}" aria-label="${p[1]}" title="${p[1]}" aria-pressed="${i===cou}" style="background:${p[0]||'#fffaf3'}">${p[0]?'':'<svg viewBox="0 0 24 24" style="width:60%"><path d="M4 15L14 4l7 6-9 10H8z" fill="#f9b7cc" stroke="#2b1a33" stroke-width="1.800"/><path d="M9 9.500l7 6" stroke="#2b1a33" stroke-width="1.800"/></svg>'}</button>`).join('');
+$('pics').onclick=e=>{const b=e.target.closest('button');if(!b)return;k=+b.dataset.i;av=[];montre('play');$('feuille').innerHTML=svg(k);maj();palette();taille()};
+$('feuille').onclick=e=>{const z=e.target.closest('.z');if(!z)return;const n=[...$('feuille').querySelectorAll('.z')].indexOf(z),m=lire(cle(k),{});av.push(JSON.stringify(m));if(PAL[cou][0])m[n]=cou;else delete m[n];garder(cle(k),m);maj()};
+$('pal').onclick=e=>{const b=e.target.closest('button');if(b){cou=+b.dataset.i;palette()}};
+$('annule').onclick=()=>{if(av.length){garder(cle(k),JSON.parse(av.pop()));maj()}};
+$('vide').onclick=()=>{av.push(JSON.stringify(lire(cle(k),{})));garder(cle(k),{});maj()};
+$('exit').onclick=()=>{montre('home');galerie()};
+const ro=new ResizeObserver(taille);ro.observe($('feuille'));galerie();
+}
+</script>
+</body></html>

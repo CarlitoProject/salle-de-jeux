@@ -1,0 +1,2 @@
+/* Réglages propres à l'application posée sur l'écran d'accueil. */
+html{touch-action:manipulation;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}

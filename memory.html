@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Memory des tableaux</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="polices/fredoka.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="simple.css">
+<style>#grid{display:grid;gap:12px;place-content:center;overflow:hidden}
+#grid button{width:var(--c);height:var(--c);min-height:0;padding:0;border-radius:14px;overflow:hidden;position:relative;background:#e2566f;border:4px solid #ffd76a}
+#grid button::before{content:"";position:absolute;inset:9%;border:3px solid #ffd76a;border-radius:8px;background:repeating-linear-gradient(45deg,#ffd76a38 0 8px,#0000 8px 18px),repeating-linear-gradient(-45deg,#ffd76a38 0 8px,#0000 8px 18px)}
+#grid img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}
+#grid .on img{opacity:1}#grid .on{border-color:#fff}#grid .ok{border-color:var(--ok);box-shadow:0 0 0 3px var(--ok)}
+#say{text-align:center;font-size:24px;min-height:34px}#play{grid-template-rows:auto auto minmax(0,1fr)}
+@media(max-width:600px){#grid{gap:8px}#say{font-size:20px}}@media(prefers-reduced-motion:reduce){#grid img{transition:none}}</style></head><body>
+<main id="home"><header><h1>Memory des tableaux</h1><p>Retourne deux cartes. Si ce sont les mêmes, elles restent. Trouve toutes les paires.</p></header><div id="levels"></div></main>
+<main id="play" hidden><div id="bar"><button id="exit">Arrêter</button><button id="aide">Voir les cartes</button><span id="info"></span></div><p id="say" role="status"></p><div id="grid"></div></main>
+<div id="win" hidden role="dialog" aria-label="Partie terminée"></div>
+<script src="simple.js"></script>
+<script>
+{
+const T=[['436528','Les Iris, de Van Gogh'],['45434','La Grande Vague, de Hokusai'],['436947','En bateau, de Manet'],['436535','Champ de blé avec cyprès, de Van Gogh'],['435868','Les Joueurs de cartes, de Cézanne'],['437853','Venise, de Turner'],['438012','Bouquet de chrysanthèmes, de Renoir'],['467642','La Licorne captive, tapisserie'],['435702','Le Marché aux chevaux, de Rosa Bonheur'],['435809','Les Moissonneurs, de Bruegel']];
+const N=[[6,'Très facile'],[8,'Facile'],[12,'Moyen'],[16,'Difficile'],[20,'Très difficile']];
+let jeu=[],vues=[],n=6,montrees=0,tm=0;const g=$('grid');
+const taille=()=>{const W=g.clientWidth,H=g.clientHeight,e=innerWidth<=600?8:12;let b=[0];for(let c=2;c<=7;c++){const l=Math.ceil(n/c),s=Math.min((W-e*(c-1))/c,(H-e*(l-1)-6)/l,260);if(s>b[0]+(n%c?12:0))b=[s,c]}g.style.setProperty('--c',Math.floor(b[0])+'px');g.style.gridTemplateColumns=`repeat(${b[1]},var(--c))`};
+const etat=()=>{const f=jeu.filter(c=>c.ok).length/2;$('info').textContent=`${f} sur ${n/2}`;g.querySelectorAll('button').forEach((b,i)=>{const c=jeu[i],on=c.ok||montrees||vues.includes(i);b.className=(on?'on ':'')+(c.ok?'ok':'');b.setAttribute('aria-label',on?T[c.t][1]:`Carte ${i+1}, cachée`)})};
+const go=k=>{n=k;vues=[];montrees=0;clearTimeout(tm);jeu=melange(melange([...T.keys()]).slice(0,n/2).flatMap(t=>[{t},{t}]));montre('play');
+  g.innerHTML=jeu.map((c,i)=>`<button data-i="${i}"><img alt="" src="images/memory/${T[c.t][0]}.jpg"></button>`).join('');$('say').textContent='Touche une carte.';taille();etat()};
+g.onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;if(montrees){montrees=0;clearTimeout(tm)}
+  if(vues.length===2)vues=[];if(jeu[i].ok||vues.includes(i)){etat();return}
+  vues.push(i);const[a,z]=vues;
+  if(z===undefined)$('say').textContent='Touche une deuxième carte.';
+  else if(jeu[a].t===jeu[z].t){jeu[a].ok=jeu[z].ok=1;vues=[];$('say').textContent='Bravo ! '+T[jeu[a].t][1]+'.';if(jeu.every(c=>c.ok))setTimeout(()=>{if(jeu.every(c=>c.ok)&&!$('play').hidden)gagne('Bravo, toutes les paires !',[['Rejouer',()=>go(n)],['Arrêter',()=>montre('home')]])},1500)}
+  else $('say').textContent='Ce ne sont pas les mêmes. Retiens-les bien, puis continue.';
+  etat()};
+$('aide').onclick=()=>{vues=[];montrees=1;etat();$('say').textContent='Regarde bien…';clearTimeout(tm);tm=setTimeout(()=>{montrees=0;etat();$('say').textContent='À toi. Touche une carte.'},4000)};
+$('levels').innerHTML=N.map(([k,t])=>`<button data-n="${k}">${k} cartes<small>${t}</small></button>`).join('');
+$('levels').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.n)};$('exit').onclick=()=>montre('home');
+const ro=new ResizeObserver(()=>jeu.length&&taille());ro.observe(g);
+}
+</script>
+</body></html>

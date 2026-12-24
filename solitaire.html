@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Solitaire</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="polices/fredoka.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="simple.css">
+<style>#play{grid-template-rows:auto minmax(0,1fr) auto}
+#tapis{position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+.k,.v{position:absolute;left:0;top:0;width:var(--w);height:var(--h);border-radius:calc(var(--w)*.09)}
+.v{border:3px dashed #ffffff55;display:grid;place-items:center;color:#ffffff70;padding:0;background:none;box-shadow:none;min-height:0}.v svg{width:45%;fill:currentColor}
+.k{background:#fff;color:#1d1024;border:1px solid #1d102480;box-shadow:0 1px 3px #0006;transition:transform .22s;cursor:pointer;overflow:hidden;will-change:transform}
+.k.r{color:#d0142c}.k svg{fill:currentColor;display:block}
+.k .c{position:absolute;left:7%;top:1%;right:6%;display:flex;justify-content:space-between;align-items:center;font:600 calc(var(--h)*.25)/1.12 Fredoka,Arial,sans-serif}.k .c svg{height:calc(var(--h)*.19);width:auto}
+.k .m{position:absolute;left:0;right:0;bottom:8%;height:56%;display:grid;place-items:center}.k .m svg{height:86%}
+.k .m.fig{left:17%;right:17%;border:2px solid #c99a2e;border-radius:8px;background:#fff3cf;grid-template-rows:42% 48%;align-content:center}.fig svg{height:100%!important}.fig svg.cour{fill:#c99a2e}
+.k.dos{background:#2f6fd0 repeating-linear-gradient(45deg,#ffffff30 0 5px,#0000 5px 12px);border:calc(var(--w)*.05) solid #fff;outline:1px solid #1d102460;outline-offset:-1px}.k.dos>*{display:none}
+.k.on{box-shadow:0 0 0 5px #ffd23f}.k.ici{animation:ici .5s 5 alternate}@keyframes ici{to{box-shadow:0 0 0 9px #ff5fa0}}
+.k.tire{transition:none;box-shadow:0 8px 18px #000a}
+#say{text-align:center;min-height:32px}@media(max-width:600px){#info{display:none}#say{font-size:17px;min-height:48px}.k.on{box-shadow:0 0 0 3px #ffd23f}#levels .v{}}
+#regle{display:grid;gap:10px;background:#24102999;border-radius:22px;padding:22px 26px}@media(prefers-reduced-motion:reduce){.k{transition:none}}</style></head><body>
+<main id="home"><header><h1>Solitaire</h1><p>Range toutes les cartes en quatre piles, de l’as au roi.</p></header><div id="levels"><button id="suite" hidden>Continuer<small>La partie commencée</small></button><button id="neuf">Nouvelle partie<small>Elle peut toujours se gagner</small></button></div>
+<div id="regle"><p><b>Pour jouer :</b> touche une carte entourée de jaune, elle va toute seule à sa place.</p><p><b>Dans les colonnes :</b> on descend d’une carte à la fois, en alternant rouge et noir. Par exemple, un 7 rouge sur un 8 noir.</p><p><b>Si rien n’est entouré :</b> touche le paquet bleu en haut à gauche.</p></div></main>
+<main id="play" hidden><div id="bar"><button id="exit">Arrêter</button><button id="annule">Annuler</button><button id="aide" class="main">Aide-moi</button><span id="info"></span></div><div id="tapis"></div><p id="say" role="status"></p></main>
+<div id="win" hidden role="dialog" aria-label="Partie terminée"></div>
+<script src="simple.js"></script>
+<script src="solitaire.js"></script>
+<script>
+{
+const CLE='maman-solitaire',tp=$('tapis'),say=t=>$('say').textContent=t;
+const SV=['M12 2C9 7 3 10 3 15a4.6 4.6 0 0 0 8 3l-2 4h6l-2-4a4.6 4.6 0 0 0 8-3c0-5-6-8-9-13z','M12 21.5C5 16 2 12.500 2 8.500A5.300 5.300 0 0 1 12 6a5.300 5.300 0 0 1 10 2.500c0 4-3 7.500-10 13z','M12 1.500L20.500 12 12 22.500 3.500 12z','M12 2a4.600 4.600 0 0 0-4 7 4.700 4.700 0 1 0 3 8l-2 5h6l-2-5a4.700 4.700 0 1 0 3-8 4.600 4.600 0 0 0-4-7z'];
+const sv=i=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SV[i]}"/></svg>`;
+const FG={12:'M2 7l5 5 5-9 5 9 5-5-2 14H4z',11:'M3 10l5 4 4-8 4 8 5-4-2 10H5zM12 1a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM2.500 6a1.600 1.600 0 1 1 0 3.200 1.600 1.600 0 0 1 0-3.200zM21.500 6a1.600 1.600 0 1 1 0 3.200 1.600 1.600 0 0 1 0-3.200z',10:'M2 17c4-2 16-2 20 0-1 4-19 4-20 0zM5 15c0-7 3-9 8-9 2-4 5-5 8-4-1 3-2 5-5 6 2 2 3 4 3 7-4-1-10-1-14 0z'};
+const NV=['A','2','3','4','5','6','7','8','9','10','V','D','R'],NL=['As','2','3','4','5','6','7','8','9','10','Valet','Dame','Roi'],NC=['pique','cœur','carreau','trèfle'];
+const nom=c=>`${NL[val(c)]} de ${NC[coul(c)]}`;
+tp.innerHTML=`<button class="v" id="talon" aria-label="Retourner le paquet"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 1-7.700 5.800l2.900.8A5 5 0 1 0 12 7v4L5.500 5.500 12 0z"/></svg></button>`+[0,1,2,3].map(i=>`<div class="v" data-p="f">${sv(i)}</div>`).join('')+[...Array(7).keys()].map(i=>`<div class="v" data-p="${i}"></div>`).join('')
+ +[...Array(52).keys()].map(c=>`<div class="k ${rouge(c)?'r':''}" data-c="${c}"><div class="c"><span>${NV[val(c)]}</span>${sv(coul(c))}</div><div class="m ${val(c)>9?'fig':''}">${val(c)>9?`<svg class="cour" viewBox="0 0 24 24"><path d="${FG[val(c)]}"/></svg>`:''}${sv(coul(c))}</div></div>`).join('');
+const K=[...tp.querySelectorAll('.k')],V=[...tp.querySelectorAll('.v')];
+let S=null,avant=[],pos=[],auto=0;
+const copie=()=>JSON.stringify(S),sauve=()=>garder(CLE,S&&!gagnee(S)?{S,avant:avant.slice(-60)}:null);
+function dessine(){if(!S||$('play').hidden)return;const W=tp.clientWidth,H=tp.clientHeight,g=Math.max(5,W*.012),w=Math.min((W-6*g-6)/7,H*.26/1.42),h=w*1.42,x0=(W-7*w-6*g)/2,y1=h+g*2,X=i=>x0+i*(w+g);
+  tp.style.setProperty('--w',w+'px');tp.style.setProperty('--h',h+'px');
+  const met=(c,x,y,z,dos)=>{pos[c]=[x,y];const e=K[c];e.style.transform=`translate(${x}px,${y}px)`;e.style.zIndex=z;e.classList.toggle('dos',!!dos);e.classList.remove('tire','ici');e.setAttribute('aria-label',dos?'Carte cachée':nom(c))};
+  V.forEach((v,i)=>{v.style.transform=i===0?`translate(${X(0)}px,4px)`:i<5?`translate(${X(i+2)}px,4px)`:`translate(${X(i-5)}px,${y1}px)`});
+  S.s.forEach((c,i)=>met(c,X(0),4,i+1,1));S.w.forEach((c,i)=>met(c,X(1),4,i+1));S.f.forEach((f,j)=>f.forEach((c,i)=>met(c,X(3+j),4,i+1)));
+  S.t.forEach((t,j)=>{let a=h*.13,b=h*.29;const long=t.d.length*a+Math.max(0,t.u.length-1)*b,place=H-y1-h-6;if(long>place){const r=place/long;a*=r;b*=r}let y=y1;t.d.forEach((c,i)=>{met(c,X(j),y,i+1,1);y+=a});t.u.forEach((c,i)=>{met(c,X(j),y,30+i);y+=b})});
+  const u=utiles(S),on=new Set(u.map(m=>m[0]));K.forEach((e,c)=>e.classList.toggle('on',on.has(c)));
+  if(!u.length&&S.s.length)K[fin(S.s)].classList.add('on');V[0].style.borderColor=!u.length&&!S.s.length&&S.w.length?'#ffd23f':'';
+  $('annule').disabled=!avant.length;$('info').textContent=`${S.f.flat().length} sur 52`;return u}
+function apres(){sauve();const u=dessine();
+  if(gagnee(S)){auto=0;setTimeout(()=>{if(S&&gagnee(S)&&!$('play').hidden)gagne('Bravo, tu as gagné !',[['Nouvelle partie',neuve],['Arrêter',sortir]])},700);return}
+  if(S.t.every(t=>!t.d.length)&&!auto){auto=1;say('Il n’y a plus de carte cachée. Le reste se range tout seul.');termine();return}
+  if(!auto&&!u.length)say(espoir(S)?(S.s.length?'Touche le paquet bleu pour avoir une nouvelle carte.':'Touche la flèche en haut à gauche pour reprendre le paquet.'):'Plus rien à faire ici. Touche « Annuler » pour revenir en arrière, ou « Arrêter » pour changer de partie.');else if(!auto)say('Touche une carte entourée de jaune.')}
+function termine(){if(!auto||$('play').hidden){auto=0;return}const m=utiles(S).find(m=>m[1]==='f');if(m)joue(S,...m);else pioche(S);apres();if(auto)setTimeout(termine,m?170:60)}
+const coup=(c,but)=>{const a=copie();if(!joue(S,c,but))return false;avant.push(a);apres();return true};
+const tire=()=>{if(!S.s.length&&!S.w.length)return;avant.push(copie());pioche(S);apres()};
+function touche(c){if(!ou(S,c))return;const con=utiles(S).find(m=>m[0]===c);if(con){coup(...con);return}
+  if(ou(S,c)[0]==='f'){say('Cette carte est déjà bien rangée.');return}
+  if(paquet(S,c).length===1&&monte(S,c)&&coup(c,'f'))return;
+  const cols=[...Array(7).keys()].sort((a,b)=>S.t[b].u.length-S.t[a].u.length);const dep=ou(S,c);
+  if(dep[0]==='t'&&dep[2]===0&&val(c)===12&&!S.t[dep[1]].d.length){say('Ce roi est déjà bien placé.');return}
+  for(const j of cols)if(coup(c,j))return;say((val(c)===11?'La ':val(c)===0?'L’':'Le ')+nom(c).toLowerCase()+' ne peut pas bouger pour l’instant.')}
+let d=null;
+tp.addEventListener('pointerdown',e=>{if(auto||d||e.button)return;if(e.target.closest('#talon')){tire();return}const k=e.target.closest('.k');if(!k)return;const c=+k.dataset.c;if(S.s.includes(c)){tire();return}
+  if(k.classList.contains('dos')){say('Cette carte est encore cachée.');return}d={c,p:paquet(S,c),x:e.clientX,y:e.clientY,id:e.pointerId,b:0};try{tp.setPointerCapture(e.pointerId)}catch{}});
+tp.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;const x=e.clientX-d.x,y=e.clientY-d.y;if(!d.b&&Math.hypot(x,y)<14)return;d.b=1;d.p.forEach((c,i)=>{K[c].classList.add('tire');K[c].style.zIndex=200+i;K[c].style.transform=`translate(${pos[c][0]+x}px,${pos[c][1]+y}px)`})});
+tp.addEventListener('pointerup',e=>{if(!d||e.pointerId!==d.id)return;const{c,b,x,y}=d;d=null;if(!b){touche(c);return}
+  const w=K[0].offsetWidth,cx=pos[c][0]+e.clientX-x+w/2,cy=pos[c][1]+e.clientY-y+K[0].offsetHeight/2;
+  if(cy<K[0].offsetHeight+10&&cx>tp.clientWidth*.4&&coup(c,'f'))return;
+  const j=[...Array(7).keys()].map(i=>[Math.abs(new DOMMatrix(V[5+i].style.transform).e+w/2-cx),i]).sort((a,b)=>a[0]-b[0]);for(const[q,i]of j.slice(0,2))if(q<w&&coup(c,i))return;
+  dessine();say('Cette carte ne va pas là.')});
+tp.addEventListener('pointercancel',()=>{if(d){d=null;dessine()}});
+$('talon').onclick=e=>{if(!e.detail&&!auto)tire()};
+$('annule').onclick=()=>{if(!avant.length)return;auto=0;S=JSON.parse(avant.pop());apres();say('Coup annulé.')};
+$('aide').onclick=()=>{if(auto)return;const m=utiles(S)[0];dessine();if(!m){if(S.s.length){K[fin(S.s)].classList.add('ici')}apres();return}
+  const c=m[0];void K[c].offsetWidth;K[c].classList.add('ici');say(m[1]==='f'?`${nom(c)} : touche cette carte, elle va se ranger en haut.`:S.t[m[1]].u.length?`${nom(c)} peut aller sur ${nom(fin(S.t[m[1]].u)).toLowerCase()}. Touche cette carte.`:`${nom(c)} peut aller dans la colonne vide. Touche cette carte.`)};
+const sortir=()=>{auto=0;montre('home');$('suite').hidden=!lire(CLE,null)};
+const neuve=()=>{const vues=lire(CLE+'-vues',[]),r=DONNES.filter(x=>!vues.includes(x)),x=(r.length?melange(r):melange(DONNES))[0];garder(CLE+'-vues',r.length?[...vues,x]:[x]);S=donne(x);avant=[];auto=0;montre('play');apres()};
+$('neuf').onclick=neuve;$('suite').onclick=()=>{const m=lire(CLE,null);if(!m)return neuve();S=m.S;avant=m.avant||[];montre('play');apres()};$('exit').onclick=sortir;
+$('suite').hidden=!lire(CLE,null);
+const ro=new ResizeObserver(()=>S&&dessine());ro.observe(tp);
+}
+</script>
+</body></html>

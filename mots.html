@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Mots mêlés</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="polices/fredoka.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="commun.css">
+<style>
+#home{gap:24px}#quick{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+#quick button{min-height:76px;font-size:24px;font-weight:600}#go{background:#ffd76a;color:var(--dark)}
+#levels button,#fams button{display:grid;align-content:center;font-size:19px;line-height:1.2}#levels small{font-size:16px;font-weight:400}
+#fams{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+#themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
+#themes button{background:var(--deep);min-height:64px;font-size:20px;line-height:1.2;text-align:left}
+#edit{display:grid;gap:12px;max-width:640px}#edit label{display:grid;gap:4px}
+#edit input,#edit textarea{font:18px Fredoka,"Trebuchet MS",sans-serif;padding:12px;border:0;border-radius:12px;background:#fff8ee;color:var(--dark);width:100%}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+#play{grid-template-rows:auto minmax(0,1fr)}#bar{flex-wrap:nowrap}#name{font-weight:600;font-size:20px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:center}
+#left{margin:0}
+#zone{display:grid;gap:12px;grid-template-rows:auto minmax(0,1fr);justify-items:center;min-height:0}
+#grid{display:block;background:#fff8ee;border-radius:14px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;width:min(100%,62vh*var(--r,1))}
+#grid text{font:600 .66px Fredoka,"Trebuchet MS",sans-serif;fill:#1d1024;text-anchor:middle;pointer-events:none}
+#grid line{stroke-width:.78;stroke-linecap:round}
+#words{list-style:none;margin:0;padding:5px 5px 8px;display:flex;flex-wrap:wrap;gap:8px;align-content:start;justify-content:center;overflow:auto;width:100%}
+#words li{background:var(--deep);border-radius:10px;padding:6px 14px;font-size:22px;font-weight:500;line-height:1.25}
+#words .ok{color:var(--dark);text-decoration:line-through;text-decoration-thickness:2px}
+#words .look{outline:4px solid var(--pink)}
+#words.many li{font-size:18px;padding:4px 10px}
+@media(min-width:700px){#words:not(.many) li{font-size:28px;padding:8px 18px}#words.many li{font-size:20px}}
+@media(min-aspect-ratio:1/1){#zone{grid-template:minmax(0,1fr)/auto minmax(230px,1fr);align-items:start}#grid{width:min(calc((100vh - 86px)*var(--r,1)),64vw)}#words{max-height:100%;justify-content:start}}
+@media(max-width:560px){#bar button{padding:4px 10px;font-size:16px}#words li{font-size:18px;padding:4px 10px}#words.many li{font-size:16px;padding:3px 8px}#name{font-size:17px}#left{font-size:17px}}
+@media(prefers-reduced-motion:no-preference){#aide{animation:bl .6s infinite alternate}}
+</style></head><body>
+<main id="home"><header><h1>Mots mêlés</h1><p>Glisse le doigt sur un mot, ou touche sa première lettre puis sa dernière.</p></header>
+<section id="quick"><button id="cont" class="main" hidden>Continuer ma grille</button><button id="go">Un thème au hasard</button></section>
+<section><h2>Niveau</h2><div id="levels"></div></section>
+<section><h2>Choisir un thème</h2><div id="fams"></div><div id="themes"></div>
+<form id="edit" hidden><label>Nom de la liste<input id="lname" maxlength="40" autocomplete="off"></label><label>Les mots, un par ligne ou séparés par des virgules<textarea id="lwords" rows="7"></textarea></label><p id="lmsg" role="status">Il faut au moins 6 mots de 3 à 13 lettres. La liste reste sur cet appareil.</p><div class="row"><button class="main">Enregistrer</button><button type="button" id="ldel">Supprimer la liste</button><button type="button" id="lcancel">Annuler</button></div></form></section></main>
+<main id="play" hidden><div id="bar"><button id="exit">Thèmes</button><span id="name"></span><span id="left" role="status"></span><button id="help" class="main">Aide</button></div>
+<div id="zone"><svg id="grid" role="img" aria-label="Grille de lettres"></svg><ul id="words"></ul></div></main>
+<div id="win" hidden role="dialog" aria-label="Grille terminée"><div><h2 style="font-size:30px;margin:0">Bravo, tous les mots sont trouvés !</h2><div class="row"><button class="main" id="redo">Nouvelle grille</button><button id="again">Changer de thème</button></div></div></div>
+<script src="mots.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>s.replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const N=w=>w.toLowerCase().replace(/œ/g,'oe').replace(/æ/g,'ae').normalize('NFD').replace(/[^a-z]/g,'').toUpperCase();
+const cap=w=>w[0].toUpperCase()+w.slice(1),rnd=n=>Math.floor(Math.random()*n),mix=a=>{for(let i=a.length;i>1;){const j=rnd(i--);[a[i],a[j]]=[a[j],a[i]]}return a};
+// nom, colonnes, lignes, nombre de mots, longueur mini, longueur maxi, directions
+const E1=[[1,0],[0,1]],E2=[...E1,[1,1],[1,-1]],E3=[...E2,[-1,0],[0,-1],[-1,-1],[-1,1]];
+const LV=[['Très facile',8,8,6,4,7,E1],['Facile',10,10,9,4,8,E1],['Moyen',12,12,13,4,10,E2],['Difficile',14,14,18,4,12,E3],['Expert',15,17,24,3,13,E3]];
+const COL=['#ffb3c9','#ffd76a','#a8e29a','#9fd4ff','#cdb8ff','#ffbf8f','#8fe0d2','#f3a8e4'];
+const MINE='Mes listes',FAM=[...new Set(MOTS.map(m=>m[0])),MINE];
+const LET='EEEEEEEAAAASSSIIINNNTTTRRRLLUUOODDCCMMPPGBVHFQJXYZK',BAD=/CONN|MERD|PUTE|PUTA|BITE|CUL|NAZI|VIOL|CHIE|PIPI|CACA|NEGR|SEXE|PORN|MORT|SALOP|ENCUL|NIQU|FOUTR/;
+let mine=load('mots-listes',[]),lv=load('mots-niveau',0),fam=load('mots-famille',FAM[0]),used=load('mots-vus',{}),D=load('mots-partie',null),ed=-1;
+if(!LV[lv])lv=0;if(!FAM.includes(fam))fam=FAM[0];
+
+/* ---------- fabrication de la grille ---------- */
+const count=(g,w,h,s)=>{let n=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(g[y*w+x]===s[0])for(const[a,b]of E3){const X=x+a*(s.length-1),Y=y+b*(s.length-1);if(X<0||Y<0||X>=w||Y>=h)continue;let i=1;while(i<s.length&&g[(y+b*i)*w+x+a*i]===s[i])i++;if(i===s.length)n++}return s===[...s].reverse().join('')?n/2:n};
+const lines=(g,w,h)=>{const o=[];for(const[a,b]of E3)for(let y=0;y<h;y++)for(let x=0;x<w;x++){const px=x-a,py=y-b;if(px>=0&&py>=0&&px<w&&py<h)continue;let s='',X=x,Y=y;while(X>=0&&Y>=0&&X<w&&Y<h){s+=g[Y*w+X];X+=a;Y+=b}o.push(s)}return o.join(' ')};
+function choose(key,list,l){const own=key[0]==='*',nb=LV[l][3],a=own?3:LV[l][4],b=own?Math.min(13,LV[l][1]):LV[l][5],seen=new Set(used[key]||[]),ok=list.map(w=>[cap(w.replace(/-/g,' ')),N(w)]).filter(([,n])=>n.length>=a&&n.length<=b);
+  const out=[],take=arr=>{for(const w of mix(arr)){if(out.length>=nb)return;const r=[...w[1]].reverse().join('');if(!out.some(o=>o[1].includes(w[1])||w[1].includes(o[1])||o[1].includes(r)||r.includes(o[1])))out.push(w)}};
+  take(ok.filter(w=>!seen.has(w[1])));let again=false;if(out.length<nb){again=true;take(ok.filter(w=>seen.has(w[1])))}
+  return{out,again}}
+function build(ws,l){const[,w,h,,,,dirs]=LV[l],s=[...ws].sort((a,b)=>b[1].length-a[1].length);
+  for(let t=0;t<60;t++){const g=Array(w*h).fill(''),pos={};let ok=true;
+    for(const[,n]of s){const c=[];for(const[a,b]of dirs)for(let y=0;y<h;y++)for(let x=0;x<w;x++){const X=x+a*(n.length-1),Y=y+b*(n.length-1);if(X<0||Y<0||X>=w||Y>=h)continue;let k=0,i=0;for(;i<n.length;i++){const q=g[(y+b*i)*w+x+a*i];if(q===n[i])k++;else if(q)break}if(i===n.length&&k<n.length)c.push([x,y,a,b,k])}
+      if(!c.length){ok=false;break}
+      // d'abord un sens au hasard, pour varier, puis une place dans ce sens
+      const ds=mix([...new Set(c.map(p=>p[2]+','+p[3]))])[0],d=c.filter(p=>p[2]+','+p[3]===ds),cross=d.filter(p=>p[4]),pool=cross.length&&Math.random()<.5?cross:d,p=pool[rnd(pool.length)];
+      for(let i=0;i<n.length;i++)g[(p[1]+p[3]*i)*w+p[0]+p[2]*i]=n[i];pos[n]=[p[0],p[1],p[0]+p[2]*(n.length-1),p[1]+p[3]*(n.length-1)]}
+    if(!ok)continue;
+    const before=(lines(g.map(c=>c||'.'),w,h).match(new RegExp(BAD,'g'))||[]).length;
+    for(let k=0;k<12;k++){const f=g.map(c=>c||LET[rnd(LET.length)]);if(s.every(([,n])=>count(f,w,h,n)===1)&&(lines(f,w,h).match(new RegExp(BAD,'g'))||[]).length<=before)return{g:f.join(''),pos}}}
+  return null}
+const theme=k=>k.startsWith('*')?mine.find(m=>'*'+m.id===k)&&{t:mine.find(m=>'*'+m.id===k).t,w:mine.find(m=>'*'+m.id===k).w}:(m=>m&&{t:m[1],w:m[2].split(' ')})(MOTS.find(m=>m[1]===k));
+function create(k,l){const T=theme(k);if(!T)return null;let r=null,c;for(let i=0;i<20&&!r;i++){c=choose(k,T.w,l);if(!c.out.length)return null;if(i>9)c.out.splice(Math.max(3,c.out.length-(i-9)));r=build(c.out,l)}
+  if(!r)return null;const n=c.out.map(w=>w[1]);used[k]=c.again?n:[...(used[k]||[]),...n];save('mots-vus',used);
+  return{k,t:T.t,l,w:LV[l][1],h:LV[l][2],g:r.g,ws:mix(c.out).map(([a,b])=>({a,b,p:r.pos[b],c:-1}))}}
+
+/* ---------- partie ---------- */
+let from=null,sel=null,drag=false,hint=null;
+const line=([a,b,c,d],col,o='')=>`<line x1="${a+.5}" y1="${b+.5}" x2="${c+.5}" y2="${d+.5}" stroke="${col}" ${o}/>`;
+function draw(){const s=$('grid');s.setAttribute('viewBox',`-.15 -.15 ${D.w+.3} ${D.h+.3}`);s.style.aspectRatio=(D.w+.3)+'/'+(D.h+.3);s.style.setProperty('--r',(D.w+.3)/(D.h+.3));
+  s.innerHTML=`<g id="marks"></g><g id="cur"></g>`+[...D.g].map((c,i)=>`<text x="${i%D.w+.5}" y="${(i/D.w|0)+.74}">${c}</text>`).join('')+'<g id="hint"></g>';marks()}
+function marks(){$('marks').innerHTML=D.ws.filter(w=>w.c>=0).map(w=>line(w.p,COL[w.c%COL.length],'opacity=".85"')).join('');
+  $('words').className=D.ws.length>12?'many':'';
+  $('words').innerHTML=D.ws.map(w=>`<li class="${w.c>=0?'ok':''} ${hint===w?'look':''}" ${w.c>=0?`style="background:${COL[w.c%COL.length]}"`:''}>${esc(w.a)}</li>`).join('');
+  const n=D.ws.filter(w=>w.c<0).length;$('left').textContent=n?`Reste ${n}`:'Fini';
+  $('hint').innerHTML=hint?`<circle id="aide" cx="${hint.p[0]+.5}" cy="${hint.p[1]+.5}" r=".46" fill="none" stroke="#d6246e" stroke-width=".12"/>`:''}
+const cur=()=>{$('cur').innerHTML=sel?line(sel,'#ffd23f'):from?line([...from,...from],'#ffd23f'):''};
+function found(w){w.c=D.ws.filter(x=>x.c>=0).length;if(hint===w)hint=null;marks();save('mots-partie',D);if(D.ws.every(w=>w.c>=0)){save('mots-partie',null);const d=D;setTimeout(()=>{if(D===d&&!$('play').hidden){$('win').hidden=false;$('redo').focus()}},900)}}
+const test=p=>{const w=D.ws.find(w=>w.c<0&&(w.p.join()===p.join()||[w.p[2],w.p[3],w.p[0],w.p[1]].join()===p.join()));if(w)found(w);return!!w};
+const cell=e=>{const r=$('grid').getBoundingClientRect(),q=(D.w+.3)/r.width,x=Math.floor((e.clientX-r.left)*q-.15),y=Math.floor((e.clientY-r.top)*q-.15);return[Math.max(0,Math.min(D.w-1,x)),Math.max(0,Math.min(D.h-1,y))]};
+// ramène le doigt sur la plus proche des 8 directions
+const snap=([a,b],[x,y])=>{if(a===x&&b===y)return[a,b,a,b];const t=Math.round(Math.atan2(y-b,x-a)/(Math.PI/4))*Math.PI/4,dx=Math.round(Math.cos(t)),dy=Math.round(Math.sin(t));let n=Math.max(Math.abs(x-a),Math.abs(y-b));while(a+dx*n<0||a+dx*n>=D.w||b+dy*n<0||b+dy*n>=D.h)n--;return[a,b,a+dx*n,b+dy*n]};
+let down=null;
+$('grid').addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();down=cell(e);drag=false;try{$('grid').setPointerCapture(e.pointerId)}catch{}});
+$('grid').addEventListener('pointermove',e=>{if(!down)return;const c=cell(e);if(c.join()!==down.join())drag=true;if(drag){from=null;sel=snap(down,c);cur()}});
+$('grid').addEventListener('pointerup',e=>{if(!down)return;const c=cell(e),d=down;down=null;
+  if(drag&&sel&&(sel[0]!==sel[2]||sel[1]!==sel[3])){test(sel);sel=from=null}
+  else{sel=null;if(from&&from.join()===d.join())from=null;else if(from&&test(snap(from,d)))from=null;else from=d}cur()});
+$('grid').addEventListener('pointercancel',()=>{down=sel=null;cur()});
+$('help').onclick=()=>{if(hint&&hint.c<0){const w=hint;found(w);return}hint=D.ws.find(w=>w.c<0)||null;marks();$('words').querySelector('.look')?.scrollIntoView({block:'nearest'})};
+function show(){$('home').hidden=true;$('win').hidden=true;$('play').hidden=false;$('name').textContent=D.t;from=sel=hint=down=null;draw();scrollTo(0,0)}
+function begin(k,l=lv){let d=null;while(l<LV.length&&!(d=create(k,l)))l++;if(!d)return;D=d;save('mots-partie',D);show()}
+function home(){$('play').hidden=$('win').hidden=true;$('home').hidden=false;const p=load('mots-partie',null);$('cont').hidden=!p;if(p)$('cont').textContent=`Continuer : ${p.t}`;list()}
+
+/* ---------- accueil ---------- */
+const lvs=()=>$('levels').innerHTML=LV.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===lv}">${l[0]}<small>${l[3]} mots</small></button>`).join('');
+function list(){$('edit').hidden=true;$('themes').hidden=false;$('fams').innerHTML=FAM.map(f=>`<button data-f="${esc(f)}" aria-pressed="${f===fam}">${esc(f)}</button>`).join('');
+  $('themes').innerHTML=fam===MINE?mine.map((m,i)=>`<div class="row" style="flex-wrap:nowrap"><button style="flex:1" data-k="*${m.id}">${esc(m.t)}</button><button data-e="${i}">Modifier</button></div>`).join('')+'<button class="main" data-e="-1" style="background:var(--pink)">Nouvelle liste</button>':MOTS.filter(m=>m[0]===fam).map(m=>`<button data-k="${esc(m[1])}">${esc(m[1])}</button>`).join('')}
+$('levels').onclick=e=>{const b=e.target.closest('button');if(b){lv=+b.dataset.i;save('mots-niveau',lv);lvs()}};
+$('fams').onclick=e=>{const b=e.target.closest('button');if(b){fam=b.dataset.f;save('mots-famille',fam);list()}};
+$('themes').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k)return begin(b.dataset.k);ed=+b.dataset.e;const m=mine[ed]||load('mots-brouillon',{t:'',w:[]});$('lname').value=m.t;$('lwords').value=m.w.join('\n');$('ldel').hidden=ed<0;$('themes').hidden=true;$('edit').hidden=false;$('lname').focus()};
+const words=()=>{const s=new Set;return $('lwords').value.split(/[\n,;]+/).map(w=>w.trim()).filter(w=>{const n=N(w);if(n.length<3||n.length>13||s.has(n))return false;s.add(n);return true})};
+$('edit').oninput=()=>{if(ed<0)save('mots-brouillon',{t:$('lname').value,w:$('lwords').value.split('\n')});$('lmsg').textContent=`${words().length} mots utilisables (de 3 à 13 lettres, 6 au minimum). La liste reste sur cet appareil.`};
+$('edit').onsubmit=e=>{e.preventDefault();const w=words();if(w.length<6){$('lmsg').textContent=`Il manque des mots : ${w.length} sur 6 au minimum.`;return}const m={id:mine[ed]?.id||Date.now().toString(36),t:$('lname').value.trim()||'Ma liste',w};if(ed<0){mine.push(m);save('mots-brouillon',null)}else mine[ed]=m;save('mots-listes',mine);list()};
+$('ldel').onclick=()=>{mine.splice(ed,1);save('mots-listes',mine);list()};$('lcancel').onclick=list;
+$('go').onclick=()=>begin(MOTS[rnd(MOTS.length)][1]);$('cont').onclick=()=>{D=load('mots-partie',null);if(D)show()};
+$('exit').onclick=$('again').onclick=home;$('redo').onclick=()=>begin(D.k,D.l);
+window.jeu={create,count,LV,get D(){return D}};
+lvs();home();
+}
+</script></body></html>

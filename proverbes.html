@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Proverbes à compléter</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="polices/fredoka.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="simple.css">
+</head><body>
+<main id="home"><header><h1>Les proverbes</h1><p>Lis le début du proverbe, puis touche la bonne fin.</p></header><div id="levels"><button id="go">Jouer<small>10 proverbes</small></button></div></main>
+<main id="play" hidden><div id="bar"><button id="exit">Arrêter</button><span id="info"></span></div><div id="quiz"><img id="pic" alt="" hidden><p id="q"></p><div id="ans"></div><div id="after" role="status"></div></div></main>
+<div id="win" hidden role="dialog" aria-label="Partie terminée"></div>
+<script src="simple.js"></script>
+<script src="proverbes.js"></script>
+<script>
+{
+const go=()=>serie(tirer('maman-proverbes',PROVERBES.length,10).map(i=>{const[a,b,c,d,im,sens]=PROVERBES[i];return{q:a+' …',fin:`${a} ${b}.`,img:im&&`images/objets/${im}.webp`,choix:[[`… ${b}`,1],[`… ${c}`],[`… ${d}`]],note:sens}}),{encore:go});
+$('go').onclick=go;$('exit').onclick=()=>montre('home');
+}
+</script>
+</body></html>
