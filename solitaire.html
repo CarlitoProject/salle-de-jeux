@@ -38,12 +38,17 @@ tp.innerHTML=`<button class="v" id="talon" aria-label="Retourner le paquet"><svg
 const K=[...tp.querySelectorAll('.k')],V=[...tp.querySelectorAll('.v')];
 let S=null,avant=[],pos=[],auto=0;
 const copie=()=>JSON.stringify(S),sauve=()=>garder(CLE,S&&!gagnee(S)?{S,avant:avant.slice(-60)}:null);
+// Une carte qui se déplace passe au-dessus de toutes les autres (vol), puis reprend son rang dans sa pile (pose).
+const vol=Array(52).fill(0),arrive=[],pose=[];let tour=0;
+const atterrir=()=>{const n=performance.now();K.forEach((e,c)=>{if(vol[c]&&arrive[c]<=n){vol[c]=0;if(!e.classList.contains('tire'))e.style.zIndex=pose[c]}})};
 function dessine(){if(!S||$('play').hidden)return;const W=tp.clientWidth,H=tp.clientHeight,g=Math.max(5,W*.012),w=Math.min((W-6*g-6)/7,H*.26/1.42),h=w*1.42,x0=(W-7*w-6*g)/2,y1=h+g*2,X=i=>x0+i*(w+g);
   tp.style.setProperty('--w',w+'px');tp.style.setProperty('--h',h+'px');
-  const met=(c,x,y,z,dos)=>{pos[c]=[x,y];const e=K[c];e.style.transform=`translate(${x}px,${y}px)`;e.style.zIndex=z;e.classList.toggle('dos',!!dos);e.classList.remove('tire','ici');e.setAttribute('aria-label',dos?'Carte cachée':nom(c))};
+  tour=vol.some(Boolean)?tour+1:0;
+  const met=(c,x,y,z,dos)=>{const e=K[c],o=pos[c];if(o&&(Math.hypot(o[0]-x,o[1]-y)>1||e.classList.contains('tire')))vol[c]=300+tour*60+z,arrive[c]=performance.now()+240;pos[c]=[x,y];pose[c]=z;e.style.transform=`translate(${x}px,${y}px)`;e.style.zIndex=vol[c]||z;e.classList.toggle('dos',!!dos);e.classList.remove('tire','ici');e.setAttribute('aria-label',dos?'Carte cachée':nom(c))};
   V.forEach((v,i)=>{v.style.transform=i===0?`translate(${X(0)}px,4px)`:i<5?`translate(${X(i+2)}px,4px)`:`translate(${X(i-5)}px,${y1}px)`});
   S.s.forEach((c,i)=>met(c,X(0),4,i+1,1));S.w.forEach((c,i)=>met(c,X(1),4,i+1));S.f.forEach((f,j)=>f.forEach((c,i)=>met(c,X(3+j),4,i+1)));
   S.t.forEach((t,j)=>{let a=h*.13,b=h*.29;const long=t.d.length*a+Math.max(0,t.u.length-1)*b,place=H-y1-h-6;if(long>place){const r=place/long;a*=r;b*=r}let y=y1;t.d.forEach((c,i)=>{met(c,X(j),y,i+1,1);y+=a});t.u.forEach((c,i)=>{met(c,X(j),y,30+i);y+=b})});
+  if(vol.some(Boolean))setTimeout(atterrir,260);
   const u=utiles(S),on=new Set(u.map(m=>m[0]));K.forEach((e,c)=>e.classList.toggle('on',on.has(c)));
   if(!u.length&&S.s.length)K[fin(S.s)].classList.add('on');V[0].style.borderColor=!u.length&&!S.s.length&&S.w.length?'#ffd23f':'';
   $('annule').disabled=!avant.length;$('info').textContent=`${S.f.flat().length} sur 52`;return u}
@@ -63,7 +68,7 @@ function touche(c){if(!ou(S,c))return;const con=utiles(S).find(m=>m[0]===c);if(c
 let d=null;
 tp.addEventListener('pointerdown',e=>{if(auto||d||e.button)return;if(e.target.closest('#talon')){tire();return}const k=e.target.closest('.k');if(!k)return;const c=+k.dataset.c;if(S.s.includes(c)){tire();return}
   if(k.classList.contains('dos')){say('Cette carte est encore cachée.');return}d={c,p:paquet(S,c),x:e.clientX,y:e.clientY,id:e.pointerId,b:0};try{tp.setPointerCapture(e.pointerId)}catch{}});
-tp.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;const x=e.clientX-d.x,y=e.clientY-d.y;if(!d.b&&Math.hypot(x,y)<14)return;d.b=1;d.p.forEach((c,i)=>{K[c].classList.add('tire');K[c].style.zIndex=200+i;K[c].style.transform=`translate(${pos[c][0]+x}px,${pos[c][1]+y}px)`})});
+tp.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;const x=e.clientX-d.x,y=e.clientY-d.y;if(!d.b&&Math.hypot(x,y)<14)return;d.b=1;d.p.forEach((c,i)=>{K[c].classList.add('tire');K[c].style.zIndex=9000+i;K[c].style.transform=`translate(${pos[c][0]+x}px,${pos[c][1]+y}px)`})});
 tp.addEventListener('pointerup',e=>{if(!d||e.pointerId!==d.id)return;const{c,b,x,y}=d;d=null;if(!b){touche(c);return}
   const w=K[0].offsetWidth,cx=pos[c][0]+e.clientX-x+w/2,cy=pos[c][1]+e.clientY-y+K[0].offsetHeight/2;
   if(cy<K[0].offsetHeight+10&&cx>tp.clientWidth*.4&&coup(c,'f'))return;
