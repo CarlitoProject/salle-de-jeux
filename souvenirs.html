@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="polices/fredoka.css">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="simple.css">
-<style>#levels{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}#levels button{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;text-align:left}#levels img{width:72px;height:72px}</style></head><body>
+<style>#levels{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}</style></head><body>
 <main id="home"><header><h1>Quiz souvenirs</h1><p>Les années 50, 60 et 70. Choisis un thème.</p></header><div id="levels"></div></main>
 <main id="play" hidden><div id="bar"><button id="exit">Arrêter</button><span id="info"></span></div><div id="quiz"><img id="pic" alt="" hidden><p id="q"></p><div id="ans"></div><div id="after" role="status"></div></div></main>
 <div id="win" hidden role="dialog" aria-label="Partie terminée"></div>
@@ -14,10 +14,10 @@
 <script src="souvenirs.js"></script>
 <script>
 {
-const TH={'':['Un peu de tout','journal'],C:['Chansons','note'],F:['Films','film'],V:['La vie d’autrefois','maison'],T:['Radio et télévision','tele'],E:['Grands événements','avion']};
+const TH={'':'Un peu de tout',C:'Chansons',F:'Films',V:'La vie d’autrefois',T:'Radio et télévision',E:'Grands événements'};
 const go=t=>{const L=SOUVENIRS.filter(s=>!t||s[0]===t);
-  serie(tirer('maman-souvenirs'+t,L.length,t?8:10).map(i=>{const[c,q,a,b,d,n]=L[i];return{q:q.replace(/ ([?!»])/g,'\u00a0$1').replace(/« /g,'«\u00a0'),img:`images/objets/${TH[c][1]}.webp`,choix:[[a,1],[b],[d]],note:n}}),{encore:()=>go(t)})};
-$('levels').innerHTML=Object.entries(TH).map(([k,[n,i]])=>`<button data-t="${k}"><img alt="" src="images/objets/${i}.webp">${n}</button>`).join('');
+  serie(tirer('maman-souvenirs'+t,L.length,t?8:10).map(i=>{const[c,q,a,b,d,n]=L[i];return{q:q.replace(/ ([?!»])/g,'\u00a0$1').replace(/« /g,'«\u00a0'),choix:[[a,1],[b],[d]],note:n}}),{encore:()=>go(t)})};
+$('levels').innerHTML=Object.entries(TH).map(([k,n])=>`<button data-t="${k}">${n}</button>`).join('');
 $('levels').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};$('exit').onclick=()=>montre('home');
 }
 </script>

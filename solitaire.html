@@ -14,8 +14,8 @@
 .k.r{color:#d0142c}.k svg{fill:currentColor;display:block}
 .k .c{position:absolute;left:7%;top:1%;right:6%;display:flex;justify-content:space-between;align-items:center;font:600 calc(var(--h)*.25)/1.12 Fredoka,Arial,sans-serif}.k .c svg{height:calc(var(--h)*.19);width:auto}
 .k .m{position:absolute;left:0;right:0;bottom:8%;height:56%;display:grid;place-items:center}.k .m svg{height:86%}
-.k .m.fig{left:17%;right:17%;border:2px solid #c99a2e;border-radius:8px;background:#fff3cf;grid-template-rows:42% 48%;align-content:center}.fig svg{height:100%!important}.fig svg.cour{fill:#c99a2e}
-.k.dos{background:#2f6fd0 repeating-linear-gradient(45deg,#ffffff30 0 5px,#0000 5px 12px);border:calc(var(--w)*.05) solid #fff;outline:1px solid #1d102460;outline-offset:-1px}.k.dos>*{display:none}
+.k .fig{position:absolute;left:7%;right:7%;bottom:4%;aspect-ratio:280/266;background:url(images/cartes/figures.webp) 0 0/400% 300%;border-radius:4px}
+.k.dos{background:#23508c url(images/cartes/dos.jpg) center/cover;border:calc(var(--w)*.05) solid #fff;outline:1px solid #1d102460;outline-offset:-1px}.k.dos>*{display:none}
 .k.on{box-shadow:0 0 0 5px #ffd23f}.k.ici{animation:ici .5s 5 alternate}@keyframes ici{to{box-shadow:0 0 0 9px #ff5fa0}}
 .k.tire{transition:none;box-shadow:0 8px 18px #000a}
 #say{text-align:center;min-height:32px}@media(max-width:600px){#info{display:none}#say{font-size:17px;min-height:48px}.k.on{box-shadow:0 0 0 3px #ffd23f}#levels .v{}}
@@ -31,11 +31,10 @@
 const CLE='maman-solitaire',tp=$('tapis'),say=t=>$('say').textContent=t;
 const SV=['M12 2C9 7 3 10 3 15a4.6 4.6 0 0 0 8 3l-2 4h6l-2-4a4.6 4.6 0 0 0 8-3c0-5-6-8-9-13z','M12 21.5C5 16 2 12.500 2 8.500A5.300 5.300 0 0 1 12 6a5.300 5.300 0 0 1 10 2.500c0 4-3 7.500-10 13z','M12 1.500L20.500 12 12 22.500 3.500 12z','M12 2a4.600 4.600 0 0 0-4 7 4.700 4.700 0 1 0 3 8l-2 5h6l-2-5a4.700 4.700 0 1 0 3-8 4.600 4.600 0 0 0-4-7z'];
 const sv=i=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SV[i]}"/></svg>`;
-const FG={12:'M2 7l5 5 5-9 5 9 5-5-2 14H4z',11:'M3 10l5 4 4-8 4 8 5-4-2 10H5zM12 1a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM2.500 6a1.600 1.600 0 1 1 0 3.200 1.600 1.600 0 0 1 0-3.200zM21.500 6a1.600 1.600 0 1 1 0 3.200 1.600 1.600 0 0 1 0-3.200z',10:'M2 17c4-2 16-2 20 0-1 4-19 4-20 0zM5 15c0-7 3-9 8-9 2-4 5-5 8-4-1 3-2 5-5 6 2 2 3 4 3 7-4-1-10-1-14 0z'};
 const NV=['A','2','3','4','5','6','7','8','9','10','V','D','R'],NL=['As','2','3','4','5','6','7','8','9','10','Valet','Dame','Roi'],NC=['pique','cœur','carreau','trèfle'];
 const nom=c=>`${NL[val(c)]} de ${NC[coul(c)]}`;
 tp.innerHTML=`<button class="v" id="talon" aria-label="Retourner le paquet"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 1-7.700 5.800l2.900.8A5 5 0 1 0 12 7v4L5.500 5.500 12 0z"/></svg></button>`+[0,1,2,3].map(i=>`<div class="v" data-p="f">${sv(i)}</div>`).join('')+[...Array(7).keys()].map(i=>`<div class="v" data-p="${i}"></div>`).join('')
- +[...Array(52).keys()].map(c=>`<div class="k ${rouge(c)?'r':''}" data-c="${c}"><div class="c"><span>${NV[val(c)]}</span>${sv(coul(c))}</div><div class="m ${val(c)>9?'fig':''}">${val(c)>9?`<svg class="cour" viewBox="0 0 24 24"><path d="${FG[val(c)]}"/></svg>`:''}${sv(coul(c))}</div></div>`).join('');
+ +[...Array(52).keys()].map(c=>`<div class="k ${rouge(c)?'r':''}" data-c="${c}"><div class="c"><span>${NV[val(c)]}</span>${sv(coul(c))}</div>${val(c)>9?`<div class="fig" style="background-position:${coul(c)*100/3}% ${(val(c)-10)*50}%"></div>`:`<div class="m">${sv(coul(c))}</div>`}</div>`).join('');
 const K=[...tp.querySelectorAll('.k')],V=[...tp.querySelectorAll('.v')];
 let S=null,avant=[],pos=[],auto=0;
 const copie=()=>JSON.stringify(S),sauve=()=>garder(CLE,S&&!gagnee(S)?{S,avant:avant.slice(-60)}:null);

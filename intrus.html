@@ -17,7 +17,7 @@
 const un=a=>a[Math.floor(Math.random()*a.length)];
 const paires=n=>{if(n===2)return melange(PRES).slice(0,10);const p=[];let av=-1;while(p.length<10){const[a,b]=melange(LOIN.map((_,i)=>i));if(a===av)continue;av=a;p.push([un(LOIN[a]),un(LOIN[b])])}return p};
 const go=n=>{const L=n===3?tirer('maman-intrus3',FIN.length,10).map(i=>FIN[i]):paires(n).map(([a,b])=>[GR[a][0],melange(GR[a][1]).slice(0,3).join(' '),un(GR[b][1])]);
-  serie(L.map(([quoi,trois,x])=>({q:'Quelle image ne va pas avec les autres ?'.replace(' ?','\u00a0?'),quatre:1,choix:[...trois.split(' ').map(i=>[i]),[x,1]].map(([i,ok])=>[`<img alt="" src="images/objets/${i}.webp">${NOMS[i]}`,ok]),note:n===3?`Les trois autres ${quoi}.`:`Les trois autres sont ${quoi}.`})),{encore:()=>go(n)})};
+  serie(L.map(([quoi,trois,x])=>({q:'Quelle image ne va pas avec les autres ?'.replace(' ?','\u00a0?'),quatre:1,choix:[...trois.split(' ').map(i=>[i]),[x,1]].map(([i,ok])=>[`<img alt="" src="images/objets/${i}.jpg">${NOMS[i]}`,ok]),note:n===3?`Les trois autres ${quoi}.`:`Les trois autres sont ${quoi}.`})),{encore:()=>go(n)})};
 $('levels').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.n)};$('exit').onclick=()=>montre('home');
 }
 </script>

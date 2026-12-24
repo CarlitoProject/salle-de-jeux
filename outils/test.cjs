@@ -7,6 +7,7 @@ const srv=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]
 await Promise.all([['paysage',1180,820],['portrait',820,1180]].map(async([n,w,h])=>{const c=await b.newContext({viewport:{width:w,height:h},hasTouch:true}),p=await c.newPage();let off=false;
   p.on('pageerror',e=>ko(n+' '+e.message));p.on('response',r=>{if(r.status()>=400)ko(r.status()+' '+r.url())});p.on('request',r=>{if(!/^(http:\/\/localhost|data:|blob:)/.test(r.url()))ko('externe '+r.url())});
   const tour=async()=>{await p.goto(U);if(!await p.evaluate(async()=>{await document.fonts.load('600 20px Fredoka');return document.fonts.check('600 20px Fredoka')}))ko('police');
+    await p.waitForTimeout(500);const v=await p.evaluate(()=>[...document.images,...document.querySelectorAll('svg image')].length&&[...document.images].filter(i=>!i.complete||!i.naturalWidth).map(i=>i.src));if(v.length)ko(n+' images absentes de l’accueil : '+v.length);
     if(out)await p.screenshot({path:`${out}/${n}-accueil${off?'-hors':''}.png`});
     for(const a of await p.locator('#cards a').evaluateAll(l=>l.map(x=>x.getAttribute('href')))){await p.tap(`#cards a[href="${a}"]`);const f=p.frameLocator('iframe');await f.locator('button:visible').first().waitFor({timeout:8000}).catch(()=>ko(n+' '+a+' ne s’ouvre pas'));await p.waitForTimeout(700);
       const x=await f.locator('html').evaluate(e=>e.scrollWidth-e.clientWidth);if(x>0)ko(n+' '+a+' déborde de '+x);

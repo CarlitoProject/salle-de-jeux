@@ -14,7 +14,7 @@ L'icône se modifie dans `icones/icone.svg`, puis `node outils/icones.cjs`.
 
 ## Origine des images et de la police
 
-- Tableaux : collection en accès libre (CC0) du Metropolitan Museum of Art. Le nom de chaque fichier est le numéro de l'œuvre dans la collection.
-- Objets de `images/objets` : Fluent Emoji de Microsoft, licence MIT (voir `images/objets/LICENCE.txt`).
+- Tableaux et photos d’objets : collection en accès libre (CC0) du Metropolitan Museum of Art. Le nom de chaque fichier est le numéro de l'œuvre dans la collection.
+- Figures du solitaire : paquet `@letele/playing-cards`, licence CC0.
 - Autres dessins : créés pour ces jeux.
 - Police Fredoka : licence SIL Open Font, dans `polices/OFL.txt`.
