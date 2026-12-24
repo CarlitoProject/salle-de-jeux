@@ -11,6 +11,7 @@
 #two.side{grid-template:minmax(0,1fr)/repeat(2,minmax(0,1fr))}
 </style></head><body>
 <main id="home"><header><h1>Les différences</h1><p>Compare les deux tableaux et touche ce qui change, sur l'un ou l'autre.</p></header>
+<button class="main" id="resume" hidden>Reprendre la partie en cours</button>
 <section><h2>Niveau</h2><div id="levels"></div></section>
 <section><h2>Tableau</h2><p id="err" role="alert"></p><div id="pics"></div></section><p class="note">Œuvres : The Metropolitan Museum of Art, New York, images du domaine public (CC0), modifiées pour le jeu.</p></main>
 <main id="play" hidden><div id="bar"><button id="exit">Tableaux</button><button id="zoom" aria-pressed="false">Loupe</button><button id="help">Aide</button><span id="left" role="status"></span></div>
@@ -19,13 +20,13 @@
 <script src="oeuvres.js"></script><script src="commun.js"></script>
 <script>
 {
-// Chaque différence de DF[id] : [x,y,r] en pixels de l'image, puis le coin de la vignette ; les vignettes sont côte à côte dans images/<id>-d.jpg
+// Chaque différence de DF[id] : [x,y,r] en pixels de l'image, puis le coin de la vignette ; les vignettes, carrées, sont rangées par 8 dans images/<id>-d.jpg. La banque dépasse ce qu'on montre et les retouches peuvent se chevaucher : begin() en tire nb qui ne se touchent pas
 const $=i=>document.getElementById(i),LV=[[5,'Facile','5 différences bien visibles'],[7,'Moyen','7 différences'],[9,'Difficile','9 petites différences']];
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-let nb=load('diff-nb',5),D=null,fait=load('diff-faits',[]);
+const PC=parties('diff-parties');let nb=load('diff-nb',5),D=null,fait=load('diff-faits',[]);
 const ids=()=>DL[LV.findIndex(l=>l[0]===nb)]||DL[0];
 $('levels').innerHTML=LV.map(([n,t,s])=>`<button data-n="${n}">${t}<small>${s}</small></button>`).join('');
-const lv=()=>{[...$('levels').children].forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===nb));$('pics').innerHTML=artButtons(ids(),fait,'d'+Math.max(0,LV.findIndex(l=>l[0]===nb)))};lv();
+const lv=()=>{[...$('levels').children].forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===nb));$('pics').innerHTML=artButtons(ids(),fait,'d'+Math.max(0,LV.findIndex(l=>l[0]===nb)),PC);$('resume').hidden=!PC.last};lv();
 $('levels').onclick=e=>{const b=e.target.closest('button');if(b){nb=+b.dataset.n;save('diff-nb',nb);lv()}};
 const views=['a','b'].map(k=>viewer($(k),4/3,tap));
 let sync=false;['a','b'].forEach((k,j)=>$(k).addEventListener('scroll',()=>{if(sync){sync=false;return}const o=$(j?'a':'b');if(Math.abs(o.scrollLeft-$(k).scrollLeft)>1||Math.abs(o.scrollTop-$(k).scrollTop)>1){sync=true;o.scrollLeft=$(k).scrollLeft;o.scrollTop=$(k).scrollTop}}));
@@ -33,22 +34,31 @@ const count=()=>$('left').textContent=D.list.filter(d=>d.ok).length+' / '+D.list
 // côte à côte ou l'une sous l'autre : la disposition qui donne les plus grandes images
 const place=()=>{if(!D)return;const b=$('two'),w=b.clientWidth,h=b.clientHeight,q=D.w/D.h;b.classList.toggle('side',Math.min((w-10)/2,h*q)>Math.min(w,(h-10)/2*q));views.forEach(v=>v.fit())};
 new ResizeObserver(place).observe($('two'));
-async function begin(i){$('err').textContent="Chargement de l'image…";let base,sp;try{[base,sp]=await Promise.all([loadArt(`images/${i}.jpg`),loadArt(`images/${i}-d.jpg`)])}catch{$('err').textContent="L'image n'a pas pu être chargée. Vérifie la connexion, puis réessaie.";scrollTo(0,0);return}$('err').textContent='';
-  const w=base.naturalWidth,h=base.naturalHeight,s=sp.naturalHeight,l=DF[i].map((d,k)=>({x:d[0]/w,y:d[1]/h,r:Math.max(d[2]/w,.022),k,d}));for(let a=l.length-1;a>0;a--){const b=Math.floor(Math.random()*(a+1));[l[a],l[b]]=[l[b],l[a]]}
-  D={i,w,h,list:l.slice(0,nb)};const cs=views.map(()=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(base,0,0);return c});
-  D.list.forEach(({k,d:[x,y,r,X,Y]},j)=>{const g=cs[Math.random()<.5?0:1].getContext('2d');g.save();g.beginPath();g.arc(x,y,r,0,7);g.clip();g.drawImage(sp,k*s,0,s,s,X,Y,s,s);g.restore()});
-  $('home').hidden=true;$('win').hidden=true;$('play').hidden=false;views.forEach((v,j)=>{v.clear();v.zoom=1;v.im=cs[j];v.ratio=w/h});place();$('zoom').setAttribute('aria-pressed',false);count()}
+async function begin(i,neuf){$('err').textContent="Chargement de l'image…";let base,sp;try{[base,sp]=await Promise.all([loadArt(`images/${i}.jpg`),loadArt(`images/${i}-d.jpg`)])}catch{$('err').textContent="L'image n'a pas pu être chargée. Vérifie la connexion, puis réessaie.";scrollTo(0,0);return}$('err').textContent='';
+  const w=base.naturalWidth,h=base.naturalHeight,s=sp.naturalWidth/8,l=DF[i].map((d,k)=>({x:d[0]/w,y:d[1]/h,r:Math.max(d[2]/w,.022),k,d}));// la banque va de la plus visible à la plus discrète : au niveau facile, les plus visibles sortent plus souvent
+  const o=new Map(l.map((d,k)=>[d,Math.random()+(nb===5?k/l.length*1.2:0)]));l.sort((a,b)=>o.get(a)-o.get(b));
+  const far=(a,b,m)=>Math.hypot(a.d[0]-b.d[0],a.d[1]-b.d[1])>(a.d[2]+b.d[2])*m;let list=[];
+  // d'abord bien réparties, puis plus serrées s'il en manque
+  for(const m of[1.7,1.3,1.02])for(const a of l)if(list.length<nb&&!list.includes(a)&&list.every(b=>far(a,b,m)))list.push(a);
+  // partie gardée : [indice, image modifiée 0 ou 1, trouvée 0 ou 1] pour chaque différence ; n = taille de la banque, pour ignorer une partie d'avant un changement
+  const g=!neuf&&PC.get(i);if(g?.n===DF[i].length)list=g.l.map(([k,c,o])=>({...l.find(d=>d.k===k),c,ok:!!o}));else list.forEach(d=>d.c=Math.random()<.5?0:1);
+  D={i,w,h,list};keep();const cs=views.map(()=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(base,0,0);return c});
+  D.list.forEach(({k,c,d:[x,y,r,X,Y]})=>{const g=cs[c].getContext('2d');g.save();g.beginPath();g.arc(x,y,r,0,7);g.clip();g.drawImage(sp,k%8*s,Math.floor(k/8)*s,s,s,X,Y,s,s);g.restore()});
+  $('home').hidden=true;$('win').hidden=true;$('play').hidden=false;views.forEach((v,j)=>{v.clear();v.zoom=1;v.im=cs[j];v.ratio=w/h});place();$('zoom').setAttribute('aria-pressed',false);D.list.forEach(d=>d.ok&&views.forEach(v=>v.ring(d.x,d.y,d.r)));count()}
+const keep=()=>PC.put(D.i,{n:DF[D.i].length,l:D.list.map(d=>[d.k,d.c,d.ok?1:0])});
 function tap(x,y,px){if(!D)return;const q=D.h/D.w,dist=d=>Math.hypot(d.x-x,(d.y-y)*q),hit=D.list.filter(d=>dist(d)<Math.max(d.r*1.1,26*px)).sort((a,b)=>dist(a)-dist(b)),d=hit.find(d=>!d.ok);
   views.forEach(v=>v.v.querySelectorAll('.hint').forEach(e=>e.remove()));
-  if(d){d.ok=true;views.forEach(v=>v.ring(d.x,d.y,d.r));count();if(D.list.every(d=>d.ok)){if(!fait.includes(D.i)){fait.push(D.i);save('diff-faits',fait)}setTimeout(()=>{views.forEach(v=>v.zoom=1);$('zoom').setAttribute('aria-pressed',false);$('win').hidden=false;$('again').focus()},900)}}
+  if(d){d.ok=true;views.forEach(v=>v.ring(d.x,d.y,d.r));count();if(!D.list.every(d=>d.ok))keep();else{PC.del(D.i);if(!fait.includes(D.i)){fait.push(D.i);save('diff-faits',fait)}setTimeout(()=>{views.forEach(v=>v.zoom=1);$('zoom').setAttribute('aria-pressed',false);$('win').hidden=false;$('again').focus()},900)}}
   else if(!hit.length)views.forEach(v=>{const e=v.ring(x,y,11*px,'miss');setTimeout(()=>e.remove(),700)})}
 $('pics').onclick=e=>{const b=e.target.closest('button');if(b)begin(b.dataset.i)};
 $('zoom').onclick=()=>{const z=views[0].zoom>1?1:2.4;views.forEach(v=>v.zoom=z);$('zoom').setAttribute('aria-pressed',z>1)};
 $('help').onclick=()=>{const d=D.list.find(d=>!d.ok);if(!d)return;const a=(Math.random()-.5)*.04,b=(Math.random()-.5)*.04;views.forEach(v=>{v.v.querySelectorAll('.hint').forEach(e=>e.remove());v.ring(d.x+a,d.y+b,.12,'hint')});views[0].show(d.x,d.y)};
-const back=()=>{$('play').hidden=true;$('win').hidden=true;$('home').hidden=false;lv()};
+const back=()=>{PC.leave();$('play').hidden=true;$('win').hidden=true;$('home').hidden=false;lv()};
 $('exit').onclick=back;$('list').onclick=back;
 $('again').onclick=()=>{const l=ids(),p=l.indexOf(D.i),r=[...l.slice(p+1),...l.slice(0,p)];begin(r.find(i=>!fait.includes(i))||r[0])};
-$('redo').onclick=()=>begin(D.i);
+$('redo').onclick=()=>begin(D.i,true);
+// reprise : avec le bouton, ou tout de suite si la partie était à l'écran
+$('resume').onclick=()=>{const i=PC.last,l=DL.findIndex(l=>l.includes(i));if(l<0){PC.del(i);lv();return}nb=LV[l][0];save('diff-nb',nb);lv();begin(i)};if(PC.on)$('resume').onclick();
 window.state=()=>D;
 }
 </script></body></html>
